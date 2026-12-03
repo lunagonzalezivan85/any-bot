@@ -2,16 +2,16 @@
 
 > Protocolo: leer → elegir `pending` sin dependencias rotas → `claimed` + commit → trabajar → `done` con evidencia. Reglas en `docs/PLAN_MULTIAGENTE.md` y skills `arm-*`.
 
-## WAVE 0 — Fundaciones (serial) `🔴 cerrada`
+## WAVE 0 — Fundaciones (serial) `🟢 completada`
 
 | TSK | Agente | Estado | Depende de | Verificación |
 |---|---|---|---|---|
-| TSK-W0-1 scaffolding-ci4 | — | pending | — | `php spark serve` → 200 |
-| TSK-W0-2 migraciones+models+seed | — | pending | W0-1 | `php spark migrate` ok |
-| TSK-W0-3 auth+filters+tenant | — | pending | W0-2 | login + aislamiento |
-| TSK-W0-4 layout-silva+assets | — | pending | W0-1 | demo claro/oscuro |
+| TSK-W0-1 scaffolding-ci4 | fundaciones | done | — | `php spark serve` → 200 |
+| TSK-W0-2 migraciones+models+seed | fundaciones | done | W0-1 | `php spark migrate` ok |
+| TSK-W0-3 auth+filters+tenant | fundaciones | done | W0-2 | login + aislamiento |
+| TSK-W0-4 layout-silva+assets | fundaciones | done | W0-1 | demo claro/oscuro |
 
-## WAVE 1 — Módulos paralelos `⚪ bloqueada (requiere W0)`
+## WAVE 1 — Módulos paralelos `🟢 abierta (W0 completa)`
 
 | TSK | Agente | Estado | Depende de |
 |---|---|---|---|
