@@ -35,3 +35,15 @@
 | TSK | Agente | Estado |
 |---|---|---|
 | TSK-31 integracion-final | orquestador | done |
+
+## WAVE 4 — ARM Agéntico: Ventas y Soporte (Fase 2) `⚪ planificada`
+
+> Especificación en `docs/FASE2_ARM_AGENTICO.md` y contrato en `docs/contratos/API_AGENTES.md`.
+
+| TSK | Agente | Estado | Depende de |
+|---|---|---|---|
+| TSK-41 migraciones+models-fase2 | — | pending | W3 |
+| TSK-42 estudio-agentes+catalogo | — | pending | TSK-41 |
+| TSK-43 motor-agentes-node | — | pending | TSK-41, API_AGENTES |
+| TSK-44 cotizaciones+tickets+handoff | — | pending | TSK-41, TSK-43 |
+| TSK-45 qa-fase2-agentico | — | pending | TSK-42, TSK-43, TSK-44 |

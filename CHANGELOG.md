@@ -15,3 +15,7 @@ Registrar aquí: cambios estructurales, decisiones de arquitectura, waves comple
 - `NEURONA.md` — índice maestro para IAs. `AGENTS.md` — reglas rápidas. `README.md`.
 - Template de referencia **Silva** espejada en `template/` (82 páginas + assets, 29MB, read-only).
 - `tools/mirror_template.py` — script de mirroring usado.
+
+### Added — 2026-12-03 (Waves 0–3 + Plan Fase 2)
+- Completadas Waves 0–3 (scaffolding CI4, 15 tablas/modelos, auth/filtros/multi-tenant, layout Silva, Superadmin, Config, Buscador/Hallazgos, Prospectos/CSV, servicios Node Scraper y WhatsApp, Chat 1-a-1, Dashboard, QA destructivo).
+- Documentada **Fase 2 (ARM Agéntico: Ventas y Atención al Cliente)** en `docs/FASE2_ARM_AGENTICO.md`, contrato `docs/contratos/API_AGENTES.md` y **Wave 4** (`TSK-41`..`TSK-45`) en `docs/board.md`.
