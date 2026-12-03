@@ -3,11 +3,11 @@
     <div class="h-100" data-simplebar>
         <div id="sidebar-menu">
             <div class="logo-box">
-                <a href="<?= site_url('demo') ?>" class="logo logo-light">
+                <a href="<?= site_url('dashboard') ?>" class="logo logo-light">
                     <span class="logo-lg fw-bold fs-4 text-dark">ARM</span>
                     <span class="logo-sm fw-bold fs-5 text-dark">A</span>
                 </a>
-                <a href="<?= site_url('demo') ?>" class="logo logo-dark">
+                <a href="<?= site_url('dashboard') ?>" class="logo logo-dark">
                     <span class="logo-lg fw-bold fs-4 text-white">ARM</span>
                     <span class="logo-sm fw-bold fs-5 text-white">A</span>
                 </a>
@@ -16,7 +16,7 @@
             <ul id="side-menu">
                 <li class="menu-title">Principal</li>
                 <li>
-                    <a href="<?= site_url('demo') ?>" class="tp-link">
+                    <a href="<?= site_url('dashboard') ?>" class="tp-link">
                         <i data-feather="home"></i>
                         <span>Dashboard</span>
                     </a>

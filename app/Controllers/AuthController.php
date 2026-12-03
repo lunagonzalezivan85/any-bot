@@ -68,6 +68,6 @@ class AuthController extends BaseController
 
     private function homeRoute(string $rol): string
     {
-        return $rol === 'superadmin' ? '/superadmin' : '/demo';
+        return $rol === 'superadmin' ? '/superadmin' : '/dashboard';
     }
 }

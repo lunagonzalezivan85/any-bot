@@ -1,0 +1,20 @@
+{
+  "name": "arm-whatsapp-service",
+  "version": "1.0.0",
+  "description": "Microservicio interno de WhatsApp (Baileys) para ARM",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

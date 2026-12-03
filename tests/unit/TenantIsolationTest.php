@@ -76,7 +76,7 @@ final class TenantIsolationTest extends CIUnitTestCase
             'email'      => 'admin@alfa.local',
             'password'   => 'Admin123!',
         ]);
-        $ok->assertRedirectTo(site_url('demo'));
+        $ok->assertRedirectTo(site_url('dashboard'));
         $this->assertSame('tenant_admin', session()->get('rol'));
     }
 

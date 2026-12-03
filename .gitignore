@@ -2,6 +2,9 @@
 *.env
 /vendor/
 node_modules/
+.venv/
+.wa_auth/
+build/
 writable/
 *.log
 .DS_Store

@@ -22,8 +22,41 @@ Plataforma SaaS multi-tenant de prospección (CodeIgniter 4 + MySQL) con microse
 ```bash
 php spark serve          # app PHP (XAMPP: también vía http://localhost/ARM/public)
 php spark migrate        # migraciones
-cd services/scraper && npm run dev    # servicio scraping
-cd services/whatsapp && npm run dev   # servicio whatsapp
+php spark db:seed MainSeeder  # datos iniciales (planes, tenants y usuarios demo)
+cd services/scraper && npm run dev    # servicio scraping (127.0.0.1:3101)
+cd services/whatsapp && npm run dev   # servicio whatsapp (127.0.0.1:3102)
+```
+
+## Cómo levantar y probar el proyecto (Windows / local)
+
+### 1. Prerrequisitos y base de datos
+- PHP 8.3+ (con extensiones `intl`, `mbstring`, `mysqli`, `pdo_mysql`, `curl`, `openssl`, `fileinfo`, `gd`, `zip`), Composer, Node.js 18+ y MariaDB/MySQL en `127.0.0.1:3306`.
+- Copia `env` a `.env` y configura `database.default.*`, `database.tests.*` (`DBDriver = MySQLi`, `DBPrefix = ''`) y `ARM_INTERNAL_TOKEN`.
+- Crea la BD `arm` (`utf8mb4_unicode_ci`) y ejecuta:
+  ```powershell
+  php spark migrate
+  php spark db:seed MainSeeder
+  ```
+
+### 2. Levantar todos los servicios
+En PowerShell desde la raíz del repo:
+```powershell
+.\start-services.ps1   # Inicia MariaDB (3306), CI4 (8080), Scraper (3101) y WhatsApp (3102)
+.\stop-services.ps1    # Detiene los servicios
+```
+Credenciales demo (`MainSeeder`):
+- Superadmin: `superadmin@arm.local` / `Admin123!` (`http://localhost:8080/index.php/superadmin`)
+- Tenant Admin: `admin@alfa.local` / `Admin123!` (`http://localhost:8080/index.php/dashboard`)
+- Agente: `agente@alfa.local` / `Admin123!`
+
+### 3. Pruebas automatizadas
+```powershell
+# Suite PHPUnit completa (Wave 0..3 + QA destructivo)
+php vendor/bin/phpunit --no-coverage
+
+# Microservicios Node
+cd services/scraper; npm test
+cd services/whatsapp; npm test
 ```
 
 ## Stack
