@@ -53,6 +53,7 @@ ARM/
 |---|---|
 | Saber qué tarea tomar | `docs/board.md` → `pending` de la wave activa |
 | Reglas de código/capas/seguridad | skill `arm-arquitectura` |
+| Auditoría de seguridad y Cloudflare | skill `arm-seguridad` + `docs/PLAN_SEGURIDAD_PARALELO.md` |
 | Diseño: tokens, tema claro/oscuro, One UI | skill `arm-diseno` |
 | Qué componente usar (mapa Silva) | skill `arm-componentes` |
 | Estados, feedback, copy, accesibilidad | skill `arm-ux` |
