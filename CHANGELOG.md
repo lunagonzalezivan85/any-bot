@@ -11,7 +11,7 @@ Registrar aquí: cambios estructurales, decisiones de arquitectura, waves comple
 - Plan de trabajo multi-agente: `docs/PLAN_MULTIAGENTE.md` (propiedad disjunta de archivos, waves W0–W3, contratos, checklist de seguridad).
 - Tablero de coordinación: `docs/board.md` (claims optimistas por tarea).
 - Contrato API interna PHP↔Node: `docs/contratos/API_INTERNA.md` (scraper :3101, whatsapp :3102, token `X-Internal-Token`).
-- Skills del proyecto en `.devin/skills/`: `arm-arquitectura`, `arm-tarea`, `arm-integracion`.
+- Skills del proyecto en `.devin/skills/`: `arm-arquitectura`, `arm-tarea`, `arm-integracion`, `arm-diseno` (tokens Silva + One UI + tema), `arm-componentes` (mapa necesidad→archivo del template), `arm-ux` (estados, feedback, copy, accesibilidad).
 - `NEURONA.md` — índice maestro para IAs. `AGENTS.md` — reglas rápidas. `README.md`.
 - Template de referencia **Silva** espejada en `template/` (82 páginas + assets, 29MB, read-only).
 - `tools/mirror_template.py` — script de mirroring usado.

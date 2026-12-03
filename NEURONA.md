@@ -53,6 +53,9 @@ ARM/
 |---|---|
 | Saber qué tarea tomar | `docs/board.md` → `pending` de la wave activa |
 | Reglas de código/capas/seguridad | skill `arm-arquitectura` |
+| Diseño: tokens, tema claro/oscuro, One UI | skill `arm-diseno` |
+| Qué componente usar (mapa Silva) | skill `arm-componentes` |
+| Estados, feedback, copy, accesibilidad | skill `arm-ux` |
 | Cómo reclamar y cerrar una tarea | skill `arm-tarea` |
 | Integrar una wave (solo orquestador) | skill `arm-integracion` |
 | Qué construye cada módulo | `docs/REQUERIMIENTOS.md` §2 (CU-*) |
@@ -71,7 +74,7 @@ ARM/
 
 ## 6. Flujo de cualquier IA
 
-`NEURONA.md` → `AGENTS.md` → skill `arm-arquitectura` + `arm-tarea` → `board.md` (claim) → trabajar en ownership → verificar → journal → `done`.
+`NEURONA.md` → `AGENTS.md` → skill `arm-arquitectura` + `arm-tarea` (+ `arm-diseno`/`arm-componentes`/`arm-ux` si toca vistas) → `board.md` (claim) → trabajar en ownership → verificar → journal → `done`.
 
 ## 7. Registro de cambios estructurales
 
