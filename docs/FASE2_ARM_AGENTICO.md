@@ -13,11 +13,12 @@ Transformar la plataforma de un gestor de prospección manual en un **ARM (*Agen
 ### Módulo I — Estudio de Agentes IA por Tenant
 - **CU-I1:** El `tenant_admin` crea/configura sus agentes IA (`ventas`, `soporte`, `mixto`) con: nombre, objetivo, tono, instrucciones (*system prompt*), horario de atención, proveedor LLM (`ollama`, `openai`, `gemini`) y reglas (*guardrails*, ej. descuento máximo permitido).
 - **CU-I2:** Activar/pausar agente por tenant. Límite de agentes IA configurable en `plans`.
+- **CU-I3 (Sandbox de prueba):** Chat de prueba interno (`/agents/sandbox`) para conversar con el agente usando su conocimiento real antes de activarlo en el WhatsApp de producción.
 
 ### Módulo J — Catálogo y Base de Conocimiento (RAG por Tenant)
-- **CU-J1:** CRUD de **productos/servicios** (`products`: nombre, descripción, precio, moneda, stock/disponibilidad, URL/link de pago).
-- **CU-J2:** Carga de **documentos y FAQs** (`knowledge_docs`: preguntas frecuentes, políticas de envío/garantía, PDFs/texto indexados por `tenant_id`).
-- **CU-J3:** Enlace opcional con **ScrapeGraphAI** (`services/scraper`) para enriquecer hallazgos o extraer catálogo desde el sitio web del propio cliente.
+- **CU-J1 (Catálogo):** CRUD + **importación CSV/Excel** de productos y servicios (`products`: SKU, nombre, descripción, precio, moneda, stock/disponibilidad, URL/link de pago o agenda).
+- **CU-J2 (FAQs y Documentos):** Carga de texto libre, pares pregunta/respuesta (FAQs), políticas de garantía/envío y **subida de archivos PDF/TXT** (`knowledge_docs` + `knowledge_chunks`), fragmentados e indexados por `tenant_id` para búsqueda semántica (RAG).
+- **CU-J3 (Extracción web con ScrapeGraphAI):** El cliente pega la URL de su sitio web o landing page; **ScrapeGraphAI** extrae automáticamente sus servicios, precios y FAQs en estado `borrador` para que el `tenant_admin` los revise y apruebe antes de activarlos.
 
 ### Módulo K — Motor Autónomo de Conversación + Handoff Humano
 - **CU-K1:** Cuando `services/whatsapp` recibe un mensaje entrante (`messages.upsert`), además de guardarlo en `wa_messages`, lo envía al motor agéntico (`services/agents` en `127.0.0.1:3103`) si el prospecto tiene `ai_paused = 0`.
@@ -46,7 +47,8 @@ Transformar la plataforma de un gestor de prospección manual en un **ARM (*Agen
 |---|---|
 | `ai_agents` | `id, tenant_id, nombre, rol(ventas|soporte|mixto), provider, model, system_prompt, max_descuento_pct, horario_json, activo` |
 | `products` | `id, tenant_id, sku, nombre, descripcion, precio, moneda, stock, payment_url, activo` |
-| `knowledge_docs` | `id, tenant_id, titulo, tipo(faq|doc|url), contenido, activo` |
+| `knowledge_docs` | `id, tenant_id, titulo, tipo(faq|doc|pdf|url), contenido, archivo_path, estado(borrador|activo), activo` |
+| `knowledge_chunks` | `id, tenant_id, doc_id, chunk_index, texto, embedding_json` |
 | `quotes` | `id, tenant_id, prospect_id, created_by_ai(bool), items_json, total, estado(borrador|enviada|aceptada|pagada), payment_url, created_at` |
 | `tickets` | `id, tenant_id, prospect_id, assigned_to, asunto, prioridad(baja|media|alta), estado(abierto|en_proceso|resuelto), created_at` |
 | `prospects` (alter) | + `ai_paused TINYINT(1) DEFAULT 0` |

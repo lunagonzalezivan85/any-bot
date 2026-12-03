@@ -42,3 +42,15 @@ POST http://127.0.0.1:3103/sandbox
 }
 → { "ok": true, "data": { "reply_text": "...", "sources_used": ["faq-1", "prod-4"] } }
 ```
+
+## §3 — Ingesta de conocimiento y extracción web (`PHP CI4` → `services/agents`)
+
+```
+POST http://127.0.0.1:3103/knowledge/ingest-doc
+{ "tenant_id": 1, "doc_id": 10 }
+→ { "ok": true, "data": { "chunks_indexed": 14 } }
+
+POST http://127.0.0.1:3103/knowledge/extract-url
+{ "tenant_id": 1, "url": "https://miempresa.com/servicios" }
+→ { "ok": true, "data": { "products_draft": [...], "faqs_draft": [...] } }
+```
