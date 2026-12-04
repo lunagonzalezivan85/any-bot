@@ -10,7 +10,7 @@ class ProspectModel extends BaseTenantModel
     protected $allowedFields = [
         'tenant_id', 'finding_id', 'assigned_to', 'nombre', 'telefono',
         'email', 'web', 'direccion', 'rubro', 'zona', 'fuente',
-        'etapa', 'notas', 'wa_valid',
+        'etapa', 'notas', 'wa_valid', 'ai_paused',
     ];
 }
 

@@ -42,7 +42,7 @@
 
 | TSK | Agente | Estado | Depende de |
 |---|---|---|---|
-| TSK-41 migraciones+models-fase2 | claude-fase2 | claimed | W3 |
+| TSK-41 migraciones+models-fase2 | claude-fase2 | done | W3 |
 | TSK-42 estudio-agentes+catalogo | — | pending | TSK-41 |
 | TSK-43 motor-agentes-node | — | pending | TSK-41, API_AGENTES |
 | TSK-44 cotizaciones+tickets+handoff | — | pending | TSK-41, TSK-43 |
