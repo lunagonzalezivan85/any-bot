@@ -1,10 +1,22 @@
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$php = 'C:\Users\ILUNA\AppData\Local\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe'
-$mariadbd = 'C:\Program Files\MariaDB 13.1\bin\mariadbd.exe'
-$mariaIni = 'C:\Program Files\MariaDB 13.1\data\my.ini'
+$php = (Get-Command php).Source
 $logDir = Join-Path $root 'writable\logs'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+
+# Puerto de la app: el de app.baseURL en .env (8080 si no hay)
+$appPort = 8080
+$envFile = Join-Path $root '.env'
+if ((Test-Path $envFile) -and ((Get-Content $envFile -Raw) -match "app\.baseURL\s*=\s*'?https?://[^:/']+:(\d+)")) {
+    $appPort = [int]$Matches[1]
+}
+
+# MariaDB: instalación standalone 13.1 o la de XAMPP
+$mariaCandidates = @(
+    @{ exe = 'C:\Program Files\MariaDB 13.1\bin\mariadbd.exe'; args = '--defaults-file="C:\Program Files\MariaDB 13.1\data\my.ini"' },
+    @{ exe = 'C:\xampp\mysql\bin\mysqld.exe'; args = '--defaults-file="C:\xampp\mysql\bin\my.ini" --standalone' }
+)
+$maria = $mariaCandidates | Where-Object { Test-Path $_.exe } | Select-Object -First 1
 
 function Ensure-Port($port, $action) {
     $up = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
@@ -15,12 +27,14 @@ function Ensure-Port($port, $action) {
 
 # 1. MariaDB (3306)
 Ensure-Port 3306 {
-    Start-Process -FilePath $mariadbd -ArgumentList "--defaults-file=`"$mariaIni`"" -WindowStyle Hidden
+    if (-not $maria) { throw 'MariaDB no encontrada (ni MariaDB 13.1 ni XAMPP).' }
+    Start-Process -FilePath $maria.exe -ArgumentList $maria.args -WindowStyle Hidden
 }
 
-# 2. PHP / CodeIgniter 4 (8080)
-Ensure-Port 8080 {
-    Start-Process -FilePath $php -ArgumentList 'spark','serve','--host','localhost','--port','8080' -WorkingDirectory $root -WindowStyle Hidden
+# 2. PHP / CodeIgniter 4 (php -S directo: `spark serve` relanza el server en otro puerto si se le mata)
+Ensure-Port $appPort {
+    $rewrite = Join-Path $root 'vendor\codeigniter4\framework\system\rewrite.php'
+    Start-Process -FilePath $php -ArgumentList '-S',"localhost:$appPort",'-t','public',"`"$rewrite`"" -WorkingDirectory $root -WindowStyle Hidden
 }
 
 # 3. Scraper Node (3101)
@@ -35,7 +49,7 @@ Ensure-Port 3102 {
 
 Start-Sleep -Seconds 3
 
-foreach ($p in @(3306, 8080, 3101, 3102)) {
+foreach ($p in @(3306, $appPort, 3101, 3102)) {
     $up = [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
     Write-Host "PORT_${p}_UP=$up"
 }
