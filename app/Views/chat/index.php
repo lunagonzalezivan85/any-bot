@@ -96,6 +96,9 @@ $sessionLabel = match ($sessionState) {
                                 <?php if (! $waValid): ?>
                                     <?= ui_badge('Sin WA', 'danger') ?>
                                 <?php endif; ?>
+                                <?php if ((int) ($conv['ai_paused'] ?? 0) === 1): ?>
+                                    <?= ui_badge('IA pausada', 'warning') ?>
+                                <?php endif; ?>
                             </div>
                         </a>
                     <?php endforeach; ?>
@@ -132,9 +135,12 @@ $sessionLabel = match ($sessionState) {
                             <?php endif; ?>
                         </small>
                     </div>
-                    <a href="<?= site_url('prospects/show/' . $activeProspect['id']) ?>" class="btn btn-outline-secondary btn-sm">
-                        Ver ficha
-                    </a>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <?= view_cell('App\Cells\SalesCells::aiToggle', ['prospect' => $activeProspect]) ?>
+                        <a href="<?= site_url('prospects/show/' . $activeProspect['id']) ?>" class="btn btn-outline-secondary btn-sm">
+                            Ver ficha
+                        </a>
+                    </div>
                 </div>
 
                 <div class="card-body overflow-auto flex-grow-1" id="chat-messages" style="max-height: 50vh; min-height: 300px;">
