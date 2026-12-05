@@ -39,14 +39,30 @@ function extractIncomingPayload(msg) {
 }
 
 /**
+ * Reenvía un mensaje entrante al motor agéntico (API_AGENTES §1). Sin token configurado no hace nada.
+ */
+async function notifyAgents(payload) {
+    const token = process.env.ARM_INTERNAL_TOKEN;
+    if (!token) return;
+    const url = (process.env.ARM_AGENTS_URL || 'http://127.0.0.1:3103').replace(/\/+$/, '');
+    await fetch(`${url}/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Internal-Token': token },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(120000),
+    });
+}
+
+/**
  * Administra las sesiones de WhatsApp aisladas por tenant_id.
  */
 export class SessionManager {
-    constructor({ repo, adapter, authBaseDir, logger = console }) {
+    constructor({ repo, adapter, authBaseDir, logger = console, agentsNotifier = notifyAgents }) {
         this.repo = repo;
         this.adapter = adapter;
         this.authBaseDir = authBaseDir;
         this.logger = logger;
+        this.agentsNotifier = agentsNotifier;
         this.sessions = new Map();
         this.pendingInit = new Map();
     }
@@ -197,7 +213,7 @@ export class SessionManager {
             if (!prospect) continue;
 
             const waMsgId = msg.key.id || null;
-            await this.repo.insertMessage({
+            const messageId = await this.repo.insertMessage({
                 tenantId: id,
                 prospectId: prospect.id,
                 userId: null,
@@ -220,6 +236,19 @@ export class SessionManager {
                     preview: String(payload.cuerpo || '').slice(0, 120),
                 },
             });
+
+            // CU-K1: el motor IA responde sin bloquear la recepción; él vuelve a validar ai_paused/horario/cuota.
+            if (payload.tipo === 'text' && payload.cuerpo) {
+                Promise.resolve()
+                    .then(() => this.agentsNotifier({
+                        tenant_id: id,
+                        prospect_id: prospect.id,
+                        message_id: messageId ?? null,
+                        text: payload.cuerpo,
+                        channel: 'whatsapp',
+                    }))
+                    .catch((err) => this.logger.warn?.(`[wa-service] motor IA no disponible: ${err.message}`));
+            }
         }
     }
 
