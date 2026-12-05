@@ -45,3 +45,16 @@ Ya correcto sin cambios: CSRF global en POST (salvo `internal/*`, protegido con 
 | S3-5 | Info | Escaneo de todas las salidas `<?= … ?>` de `app/Views`. | **Sin hallazgos** de texto sin escapar: todo pasa por `esc()`/helpers que escapan, o son números, URLs internas, literales o variables revisadas (`$prefix`, `$val()`, `$color`). `XssViewsAuditTest` falla si aparece una salida nueva sin escapar o un `href` con `esc()`. |
 
 **Verificación:** `php vendor/bin/phpunit --no-coverage tests/qa/XssViewsAuditTest.php` → `OK (5 tests, 24 assertions)`; suite completa `OK (76 tests, 764 assertions)`. Navegador en modo `production` (servidor temporal): 0 violaciones CSP en 17 pantallas.
+
+## SEC-4 — Microservicios Node (scraper, WhatsApp, agentes)
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S4-1 | **Alta** | **SSRF en el scraper de directorios.** Un `tenant_admin` crea directorios con cualquier `url_base` (`valid_url_strict` acepta `http://127.0.0.1:3102/…` o `http://169.254.169.254/…`) y el scraper la descargaba desde el servidor (con `fetch` siguiendo redirecciones, o con Puppeteer), guardando lo que encontraba como hallazgos: lectura de servicios internos, metadata de la nube y la LAN. | **Corregido:** `services/scraper/src/ssrf.js` (misma regla que el motor IA): solo `http(s)`, sin credenciales, todas las IPs resueltas deben ser públicas; `fetch` con redirecciones manuales revalidadas (máx. 3); en Puppeteer, intercepción de peticiones que aborta navegaciones y subrecursos hacia la red interna. Un directorio bloqueado se salta sin cortar la búsqueda. |
+| S4-2 | Baja | Directorio de credenciales de Baileys creado con los permisos por defecto. | **Corregido:** `mkdir`/`chmod` con `0700` (solo el usuario del servicio; en Windows lo cubren las ACL del perfil). Ya estaba en `.gitignore`. |
+| S4-3 | Info | Bind de red. | **Sin hallazgos:** scraper `:3101`, WhatsApp `:3102` y agentes `:3103` escuchan solo en `127.0.0.1` (host fijo en `config.js`, no configurable por `.env`). |
+| S4-4 | Info | Autenticación interna. | **Sin hallazgos:** los tres comparan `X-Internal-Token` con `crypto.timingSafeEqual` y rechazan con token vacío. |
+| S4-5 | Info | Límites de payload. | **Sin hallazgos:** agentes `64kb`, scraper `1mb`, WhatsApp `10mb` (media en base64 de hasta 5 MB, validada en PHP por tipo y tamaño antes de llegar). |
+| S4-6 | Info | Ventana de DNS rebinding entre la resolución y la conexión (scraper y `extract-url`). | **Aceptado:** marcado `ponytail:` en el código; cerrarlo fijando la IP resuelta si los servicios se exponen más allá de loopback. |
+
+**Verificación:** `services/scraper` → `12/12` (4 de SSRF); `services/whatsapp` → `6/6`; `services/agents` → `21/21`.
