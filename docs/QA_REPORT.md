@@ -64,3 +64,54 @@
 3. **[MEDIO — Regla de Negocio R-H] `Findings::convert` / `Findings::convertSingle` no aplican filtro `plan:prospectos`**
    - **Evidencia:** En `app/Config/Routes/Search.php`, las rutas `findings/convert` y `findings/(:num)/convert` solo tienen `['auth', 'tenant']`, a diferencia de `prospects/store` y `prospects/import` que incluyen `'plan:prospectos'`. Un tenant que alcanzó `max_prospectos` podría superar su cuota convirtiendo hallazgos.
    - **Recomendación:** Agregar verificación de `max_prospectos` en `Findings::processConversion` (o filtro `plan:prospectos` en las rutas de conversión).
+
+
+---
+
+# 🛡️ QA Report — TSK-45 (QA Fase 2: ARM Agéntico)
+
+**Fecha:** 2026-12-05 · **Agente:** `claude-fase2` · **Rama:** `tsk-45` (sobre TSK-41…TSK-44)
+**Alcance:** aislamiento multi-tenant de todos los recursos de la Fase 2, RBAC/CSRF, guardrails de precios y descuentos (R-L), XSS, handoff humano (CU-K4, R-M), y el motor Node contra MySQL real (R-K, R-L, R-N).
+
+## 1. Resumen ejecutivo
+
+| Suite | Comando | Resultado |
+|---|---|---|
+| **QA Fase 2 (`tests/qa/AgenticQaTest.php`)** | `php vendor/bin/phpunit --no-coverage tests/qa/AgenticQaTest.php` | **PASS** (8 tests, 155+ assertions) |
+| QA completo (`tests/qa`, W2 + Fase 2) | `php vendor/bin/phpunit --no-coverage tests/qa` | **PASS** (14 tests) |
+| **PHPUnit suite completa** | `php vendor/bin/phpunit --no-coverage` | **PASS** (60 tests, 701 assertions) — también con el motor IA encendido |
+| **Motor agéntico** (`services/agents`) | `npm test` | **PASS** (21/21: 16 unitarios + **5 de integración contra MySQL `arm_test`**) |
+| WhatsApp (`services/whatsapp`) | `npm test` | **PASS** (6/6, incluye el gancho al motor) |
+| Scraper (`services/scraper`) | `npm test` | **PASS** (8/8) |
+
+## 2. Cobertura (`tests/qa/AgenticQaTest.php`)
+
+1. **IDOR en toda la Fase 2** — beta contra recursos de alfa: `POST /agents/{id}` (+`toggle`, `delete`), `/catalog/{id}` (+`toggle`, `delete`), `/knowledge/{id}/approve|delete`, `/agents/sandbox` con agente ajeno → **404**, registros intactos; `GET/POST /quotes/{id}`, `/quotes/{id}/estado|send`, `GET/POST /tickets/{id}`, `/handoff/{id}/toggle` → **404**, sin cambios; crear cotización/ticket sobre prospecto ajeno → **404**; 7 listados de beta no filtran el marcador secreto de alfa.
+2. **Mass-assignment** — `tenant_id` forjado en catálogo, conocimiento, tickets y cotizaciones se ignora; en cotizaciones también se ignoran `total`, `precio`, `estado=pagada`, `created_by_ai`, `items_json` (total recalculado 3 × 80 = 240.00, `borrador`, el prospecto NO pasa a Ganado).
+3. **RBAC** — `agente`: 403 en `/agents`, `/agents/sandbox`, `/catalog`, `/knowledge` (GET y POST, sin crear nada); 200 en `/quotes`, `/quotes/new`, `/tickets`. `superadmin` (sin tenant) y anónimo → redirección.
+4. **CSRF** — `POST /tickets`, `/catalog`, `/handoff/{id}/toggle` sin token → rechazados, sin efectos.
+5. **Guardrails R-L** — cantidades 100000 / 1.5 / "abc", descuento −5 y 100.01, producto inexistente, `payment_url=javascript:` → **422** sin crear cotización; 100 % es el máximo humano (total 0.00); `max_descuento_pct` 150 / −1 / "abc" en agentes IA → 422.
+6. **XSS** — `<script>` en prospecto, producto, ticket y agente sale escapado en `/quotes`, `/quotes/{id}`, `/quotes/new`, `/tickets`, `/tickets/{id}`, `/catalog`, `/agents`, ficha y `/chat`.
+7. **Handoff con registros de la IA** — cotización IA sin moneda por ítem se muestra como 160,00 USD; ticket IA en la ficha; la notificación `handoff` llega a `/notifications/unread`; el chat muestra "IA pausada" + "Reactivar IA"; reactivar → `ai_paused=0`; respuesta manual → vuelve a 1 (R-M); cotización IA `pagada` → prospecto **Ganado**.
+8. **Motor caído** — sandbox → 502 con mensaje legible; el conocimiento se guarda igual (indexado best-effort).
+
+## 3. Motor Node contra MySQL real (`services/agents/test/integration.test.js`)
+
+Datos de dos tenants en `arm_test`, LLM y WhatsApp falsos, repositorio y SQL **reales**:
+- `ingest-doc`: 1 chunk; reindexar no duplica; doc de otro tenant → `doc_not_found`, 0 chunks.
+- `sandbox` (R-K): el prompt contiene producto y FAQ del tenant 1 y **nada** del tenant 2 aunque la pregunta lo nombre; fuentes ajenas citadas por el LLM se descartan; 0 escrituras.
+- `respond` (R-L): el LLM manda `precio: 1`, un SKU del tenant 2 y un `product_id` del tenant 2 → la cotización guarda solo el ítem propio a 80 (total 152.00 con 5 %), `created_by_ai=1`, saliente con `ai_agent_id`, etapa → Negociacion.
+- Handoff por descuento 50 % > 10 %: `ai_paused=1`, notificación `handoff` con payload exacto, sin cotización; siguiente mensaje → `skipped_paused` sin llamar al LLM.
+- R-N: con `max_ai_respuestas_mes` igual a los salientes IA del mes → `skipped / ai_quota_reached` (cuota restaurada).
+- Si MySQL no está disponible la suite se **salta** (no falla).
+
+## 4. Hallazgos
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| H-1 | **Alta (entorno)** | Con un microservicio encendido en la máquina (p. ej. el motor IA en `:3103`), los tests PHP llamaban al servicio **real**, que usa la BD de desarrollo `arm` y no `arm_test`: `AgentsStudioTest` fallaba (`page_http_404` de una descarga real) y un `ingest-doc`/`sandbox` con ids de `arm_test` podía leer o indexar datos de `arm`. Misma clase de fallo que el scraper en TSK-23. | **Corregido:** `phpunit.dist.xml` fuerza `ARM_AGENTS_URL`, `ARM_SCRAPER_URL`, `ARM_WHATSAPP_URL` a `127.0.0.1:9`; suite verde con el motor encendido; verificado que `arm` quedó sin cambios. |
+| H-2 | Media (UX) | `App::$defaultLocale = 'en'` y no hay `app/Language/es`: los errores de validación llegan en inglés ("must be greater than or equal to…") en una UI en español. Afecta a toda la app, no solo a la Fase 2. | Abierto — instalar traducciones `es` y `defaultLocale = 'es'` (W0/orquestador). |
+| H-3 | Media (UX) | El desplegable de notificaciones del topbar solo muestra el contador; las notificaciones `handoff` de alta prioridad no se listan ni enlazan al chat. | Abierto — lista de notificaciones (fuera de W4). |
+| H-4 | Baja | `POST /quotes/{id}/send` responde 502 también cuando el prospecto no tiene WhatsApp válido (error del usuario, debería ser 422). | Abierto — ajuste menor en `Quotes::send`. |
+| H-5 | Baja (ops) | `start-services.ps1`/`stop-services.ps1` no levantan el motor IA (`:3103`); `API_AGENTES.md` no documenta `action: "skipped"` + `reason` ni el formato de `extract-url`. | Abierto — orquestador (ya anotado en TSK-43). |
+| H-6 | Info | Límites conocidos marcados `ponytail:` en el motor: horario en hora del servidor, RAG léxico sin embeddings, ventana de DNS rebinding en `extract-url`. | Aceptado para el MVP. |
