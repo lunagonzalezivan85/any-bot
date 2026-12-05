@@ -55,7 +55,7 @@
 | TSK | Agente | Estado | Alcance |
 |---|---|---|---|
 | SEC-1 auth+sesiones+cabeceras | claude-fase2 | done | login, sesión, CSRF, cookies, `secureheaders`, `proxyIPs` |
-| SEC-2 tenant+idor | — | pending | `TenantContext`, IDOR, mass-assignment, SQLi, uploads |
+| SEC-2 tenant+idor | claude-fase2 | done | `TenantContext`, IDOR, mass-assignment, SQLi, uploads |
 | SEC-3 xss+vistas | — | pending | `esc()` en vistas, JS inline, CSP |
 | SEC-4 node | — | pending | SSRF scraper, límites de payload, `timingSafeEqual`, `.wa_auth` |
 | SEC-5 cloudflare | — | pending | Tunnel, WAF, rate limiting, Access, TLS, secretos |

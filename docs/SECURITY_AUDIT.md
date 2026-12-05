@@ -20,3 +20,16 @@ Consolidado de la wave SEC (`docs/PLAN_SEGURIDAD_PARALELO.md`). Cada track agreg
 Ya correcto sin cambios: CSRF global en POST (salvo `internal/*`, protegido con `X-Internal-Token`), token regenerado por petición, cookies `HttpOnly` + `SameSite=Lax`, mismo mensaje para usuario inexistente o inactivo, tenant suspendido expulsado por `TenantFilter`.
 
 **Verificación:** `php vendor/bin/phpunit --no-coverage tests/qa/SecurityAuthTest.php` → `OK (7 tests, 31 assertions)`; suite completa `OK (67 tests, 734 assertions)`. En navegador: cabeceras presentes en `/dashboard`, logout por el formulario del topbar → `/login` y `/dashboard` vuelve a pedir login.
+
+## SEC-2 — Aislamiento multi-tenant (IDOR, mass assignment, SQLi, uploads)
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S2-1 | Media | `BaseTenantModel::forTenant()` sin argumento y sin tenant en contexto **no filtraba**: devolvía filas de todos los tenants (fallo abierto). Hoy no hay llamadas así, pero un controlador nuevo fuera de `TenantFilter` filtraría todo. | **Corregido:** usa `TenantContext::requireId()` y lanza excepción. |
+| S2-2 | Media | Export CSV de prospectos sin neutralizar fórmulas: un nombre scrapeado `=HYPERLINK(...)` se ejecuta al abrir el archivo en Excel (CSV injection). | **Corregido:** `CsvHandler::csvSafe()` antepone `'` a celdas que empiezan con `=`, `@`, tab, CR o `+`/`-` seguidos de texto; teléfonos y números quedan intactos. |
+| S2-3 | Info | IDOR en las 38 rutas con id numérico (Fase 1, Fase 2 y superadmin). | **Sin hallazgos.** Barrido automático en `TenantIdorAuditTest`: Alfa contra registros de Beta → ningún GET 200, ningún POST `ok:true`, filas, actividades y prospectos sin cambios. Una ruta nueva con `(:num)` sin mapear hace fallar el test. |
+| S2-4 | Info | SQL crudo. | **Sin hallazgos:** única consulta manual (`Chat.php`, último mensaje por prospecto) usa binds `?`; el resto es Query Builder. |
+| S2-5 | Info | `tenant_id` o campos sensibles desde el cliente. | **Sin hallazgos:** ningún `getPost('tenant_id')` ni `getPost()` completo pasado a un modelo; los controladores arman los arrays campo a campo. |
+| S2-6 | Info | Uploads (CSV prospectos/catálogo, PDF/TXT conocimiento, media de chat). | **Sin hallazgos:** `isValid()`, máx. 5 MB, extensión en lista blanca + MIME real; los que se guardan usan `getRandomName()` bajo `writable/` (fuera de `public/`); el CSV de prospectos se borra tras importar. |
+
+**Verificación:** `php vendor/bin/phpunit --no-coverage tests/qa/TenantIdorAuditTest.php` → `OK (4 tests, 6 assertions)`; suite completa `OK (71 tests, 740 assertions)`.
