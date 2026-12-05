@@ -109,6 +109,8 @@
     </div>
 
     <div class="col-lg-7">
+        <?= view_cell('App\Cells\SalesCells::prospectPanel', ['prospectId' => (int) $prospect['id']]) ?>
+
         <div class="card mb-3">
             <div class="card-header"><h5 class="card-title mb-0">Agregar nota</h5></div>
             <div class="card-body">

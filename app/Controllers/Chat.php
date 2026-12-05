@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\AiHandoff;
 use App\Libraries\TenantContext;
 use App\Libraries\WaClient;
 use App\Models\ActivityModel;
@@ -204,6 +205,9 @@ class Chat extends BaseController
             'tipo'        => 'wa_sent',
             'detalle'     => mb_substr($storedBody, 0, 120),
         ]);
+
+        // R-M (TSK-44): un humano tomó la conversación → la IA deja de responder a este prospecto.
+        (new AiHandoff())->pauseForHumanReply($tenantId, $prospect, TenantContext::userId());
 
         if ($this->request->isAJAX()) {
             return $this->response->setJSON([
