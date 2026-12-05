@@ -105,7 +105,7 @@
                                     <td>
                                         <div><?= esc($row['telefono'] ?: '—') ?></div>
                                         <?php if (! empty($row['web'])): ?>
-                                            <a href="<?= esc($row['web']) ?>" target="_blank" rel="noopener" class="small">Sitio web</a>
+                                            <a href="<?= ui_url($row['web']) ?>" target="_blank" rel="noopener" class="small">Sitio web</a>
                                         <?php endif; ?>
                                     </td>
                                     <td>
@@ -201,6 +201,8 @@
                             div.textContent = s == null ? '' : String(s);
                             return div.innerHTML;
                         };
+                        // SEC-3: los enlaces vienen del scraping; solo http(s), nunca javascript:.
+                        var safeUrl = function (s) { return /^https?:\/\//i.test(String(s || '')) ? esc(s) : '#'; };
                         var html = '<h5 class="mb-1">' + esc(d.nombre) + '</h5>'
                             + '<p class="text-muted small mb-3">' + esc(d.direccion || 'Sin dirección') + '</p>'
                             + '<ul class="list-group list-group-flush mb-3">'
@@ -211,7 +213,7 @@
                         if (sociales.length) {
                             html += '<h6>Redes sociales</h6><ul class="mb-3">';
                             sociales.forEach(function (link) {
-                                html += '<li><a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a></li>';
+                                html += '<li><a href="' + safeUrl(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a></li>';
                             });
                             html += '</ul>';
                         }

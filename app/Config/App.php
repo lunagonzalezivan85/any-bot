@@ -229,5 +229,5 @@ class App extends BaseConfig
      * @see http://www.html5rocks.com/en/tutorials/security/content-security-policy/
      * @see http://www.w3.org/TR/CSP/
      */
-    public bool $CSPEnabled = false;
+    public bool $CSPEnabled = (ENVIRONMENT !== 'development'); // SEC-3: en development la barra de depuración inyecta un nonce que anularía 'unsafe-inline'
 }

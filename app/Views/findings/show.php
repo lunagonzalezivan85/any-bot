@@ -43,7 +43,7 @@
                     <dt class="col-sm-4 text-muted">Sitio web</dt>
                     <dd class="col-sm-8">
                         <?php if (! empty($finding['web'])): ?>
-                            <a href="<?= esc($finding['web']) ?>" target="_blank" rel="noopener"><?= esc($finding['web']) ?></a>
+                            <a href="<?= ui_url($finding['web']) ?>" target="_blank" rel="noopener"><?= esc($finding['web']) ?></a>
                         <?php else: ?>
                             —
                         <?php endif; ?>
@@ -53,7 +53,7 @@
                     <dd class="col-sm-8">
                         <?= ui_badge((string) $finding['fuente'], 'info') ?>
                         <?php if (! empty($finding['fuente_url'])): ?>
-                            <a href="<?= esc($finding['fuente_url']) ?>" target="_blank" rel="noopener" class="ms-2 small">Ver origen</a>
+                            <a href="<?= ui_url($finding['fuente_url']) ?>" target="_blank" rel="noopener" class="ms-2 small">Ver origen</a>
                         <?php endif; ?>
                     </dd>
 
@@ -82,7 +82,7 @@
                                 <?php if (is_string($key)): ?>
                                     <strong class="text-capitalize"><?= esc($key) ?>:</strong>
                                 <?php endif; ?>
-                                <a href="<?= esc((string) $url) ?>" target="_blank" rel="noopener"><?= esc((string) $url) ?></a>
+                                <a href="<?= ui_url((string) $url) ?>" target="_blank" rel="noopener"><?= esc((string) $url) ?></a>
                             </li>
                         <?php endforeach; ?>
                     </ul>

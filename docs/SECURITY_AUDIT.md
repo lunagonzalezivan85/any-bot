@@ -12,9 +12,9 @@ Consolidado de la wave SEC (`docs/PLAN_SEGURIDAD_PARALELO.md`). Cada track agreg
 | S1-4 | Media | Sin cabeceras de seguridad: la app se podía embeber en un iframe ajeno (clickjacking) y sin `nosniff`. | **Corregido:** filtro `secureheaders` global (`X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, …). |
 | S1-5 | Media | Detrás de Cloudflare todos los visitantes llegarían con la IP del proxy: logs inútiles y el límite de login compartido por todos. | **Corregido:** `App::$proxyIPs` confía `CF-Connecting-IP` solo desde loopback (`cloudflared`) y los rangos de Cloudflare; un cliente directo no puede falsear su IP. |
 | S1-6 | Baja | `GET /logout` permitía cerrar la sesión de otro con un `<img src>` (logout CSRF). | **Corregido:** solo `POST /logout` con token CSRF (el topbar usa un formulario). |
-| S1-7 | Baja | Cookies sin `Secure`. | **Corregido:** `Cookie::$secure` es `true` en producción; `HttpOnly` y `SameSite=Lax` ya estaban. |
+| S1-7 | Baja | Cookies sin `Secure`. | **Corregido:** `Cookie::$secure` es `true` en producción; `HttpOnly` y `SameSite=Lax` ya estaban. **Ojo al desplegar:** CI4 lanza un error 500 si envía una cookie `Secure` en una petición que no ve como HTTPS; detrás de `cloudflared` funciona porque el túnel manda `X-Forwarded-Proto: https` (verificado con curl). Producción por HTTP plano no funciona, a propósito. |
 | S1-8 | Baja | Email inexistente respondía más rápido que contraseña incorrecta (enumeración por tiempo). | **Corregido:** `password_verify` contra un hash de relleno; mismo mensaje en ambos casos. |
-| S1-9 | Info | `ContentSecurityPolicy` desactivada. | **Pendiente → SEC-3:** el template Silva y las vistas usan JS inline; activar CSP requiere moverlo a archivos o usar nonces. |
+| S1-9 | Info | `ContentSecurityPolicy` desactivada. | **Corregido en SEC-3.** |
 | S1-10 | Info | `forceGlobalSecureRequests = false`. | **Aceptado:** en producción HTTPS lo fuerza Cloudflare (*Always Use HTTPS* + HSTS, SEC-5). Activarlo en el origen detrás de un túnel HTTP causaría bucles de redirección. |
 
 Ya correcto sin cambios: CSRF global en POST (salvo `internal/*`, protegido con `X-Internal-Token`), token regenerado por petición, cookies `HttpOnly` + `SameSite=Lax`, mismo mensaje para usuario inexistente o inactivo, tenant suspendido expulsado por `TenantFilter`.
@@ -33,3 +33,15 @@ Ya correcto sin cambios: CSRF global en POST (salvo `internal/*`, protegido con 
 | S2-6 | Info | Uploads (CSV prospectos/catálogo, PDF/TXT conocimiento, media de chat). | **Sin hallazgos:** `isValid()`, máx. 5 MB, extensión en lista blanca + MIME real; los que se guardan usan `getRandomName()` bajo `writable/` (fuera de `public/`); el CSV de prospectos se borra tras importar. |
 
 **Verificación:** `php vendor/bin/phpunit --no-coverage tests/qa/TenantIdorAuditTest.php` → `OK (4 tests, 6 assertions)`; suite completa `OK (71 tests, 740 assertions)`.
+
+## SEC-3 — XSS en vistas y Content Security Policy
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S3-1 | **Alta** | Enlaces con URLs del scraping (`web`, `fuente_url`, redes sociales) y `payment_url` se imprimían como `href="<?= esc($url) ?>"`. `esc()` no bloquea `javascript:alert(1)`: un sitio scrapeado malicioso ejecutaba JS en la sesión del usuario al hacer clic (bandeja de hallazgos, detalle y cotización). Lo mismo en el panel lateral de hallazgos, armado con JS. | **Corregido:** helper `ui_url()` (solo `http(s)`, si no `#`) en `findings/index.php`, `findings/show.php` y `quotes/show.php`; `safeUrl()` con la misma regla en el JS del panel. |
+| S3-2 | Media | Sin Content Security Policy. | **Corregido:** CSP activa fuera de development: `default-src 'self'`, `script-src 'self' 'unsafe-inline'`, `connect-src 'self'` (bloquea exfiltración por `fetch`), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'self'`, fuentes e imágenes acotadas, `upgrade-insecure-requests` en producción. |
+| S3-3 | Info | `'unsafe-inline'` en `script-src`. | **Aceptado (deuda):** ~70 manejadores `on*=""` y scripts inline del template. Para quitarlo: mover el JS a `public/assets/js` y usar `{csp-script-nonce}`. |
+| S3-4 | Baja | `json_encode` sin `JSON_HEX_*` en el JS del topbar. | **Corregido** (los valores eran URLs internas y el token CSRF, sin explotación real). |
+| S3-5 | Info | Escaneo de todas las salidas `<?= … ?>` de `app/Views`. | **Sin hallazgos** de texto sin escapar: todo pasa por `esc()`/helpers que escapan, o son números, URLs internas, literales o variables revisadas (`$prefix`, `$val()`, `$color`). `XssViewsAuditTest` falla si aparece una salida nueva sin escapar o un `href` con `esc()`. |
+
+**Verificación:** `php vendor/bin/phpunit --no-coverage tests/qa/XssViewsAuditTest.php` → `OK (5 tests, 24 assertions)`; suite completa `OK (76 tests, 764 assertions)`. Navegador en modo `production` (servidor temporal): 0 violaciones CSP en 17 pantallas.
