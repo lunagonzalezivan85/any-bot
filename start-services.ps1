@@ -47,9 +47,14 @@ Ensure-Port 3102 {
     Start-Process -FilePath 'node' -ArgumentList 'src/index.js' -WorkingDirectory (Join-Path $root 'services\whatsapp') -WindowStyle Hidden
 }
 
+# 5. Motor de agentes IA Node (3103)
+Ensure-Port 3103 {
+    Start-Process -FilePath 'node' -ArgumentList 'src/index.js' -WorkingDirectory (Join-Path $root 'services\agents') -WindowStyle Hidden
+}
+
 Start-Sleep -Seconds 3
 
-foreach ($p in @(3306, $appPort, 3101, 3102)) {
+foreach ($p in @(3306, $appPort, 3101, 3102, 3103)) {
     $up = [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)
     Write-Host "PORT_${p}_UP=$up"
 }

@@ -5,7 +5,7 @@ if ((Test-Path $envFile) -and ((Get-Content $envFile -Raw) -match "app\.baseURL\
     $appPort = [int]$Matches[1]
 }
 
-foreach ($p in @($appPort, 3101, 3102)) {
+foreach ($p in @($appPort, 3101, 3102, 3103)) {
     $conns = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue
     foreach ($c in $conns) {
         Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue

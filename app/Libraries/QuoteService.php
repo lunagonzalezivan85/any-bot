@@ -117,13 +117,15 @@ class QuoteService
      *
      * @param array<string, mixed> $quote
      *
-     * @return string|null mensaje de error para el usuario, o null si salió
+     * @return string|null mensaje de error del servicio de WhatsApp, o null si salió
+     *
+     * @throws InvalidArgumentException si el prospecto no tiene un WhatsApp válido (error del usuario → 422)
      */
     public function send(int $tenantId, array $quote, ?int $userId, WaClient $wa): ?string
     {
         $prospect = (new ProspectModel())->forTenant($tenantId)->find((int) $quote['prospect_id']);
         if (! $prospect || (int) ($prospect['wa_valid'] ?? 0) !== 1 || trim((string) $prospect['telefono']) === '') {
-            return 'El prospecto no tiene un WhatsApp válido.';
+            throw new InvalidArgumentException('El prospecto no tiene un WhatsApp válido.');
         }
 
         $body   = $this->summary($tenantId, $quote);

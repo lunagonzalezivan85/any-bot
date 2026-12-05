@@ -130,7 +130,12 @@ class Quotes extends BaseConfigController
     public function send(int $id): ResponseInterface
     {
         $quote = $this->findQuote($id);
-        $error = (new QuoteService())->send(TenantContext::requireId(), $quote, TenantContext::userId(), self::$waClientOverride ?? new WaClient());
+
+        try {
+            $error = (new QuoteService())->send(TenantContext::requireId(), $quote, TenantContext::userId(), self::$waClientOverride ?? new WaClient());
+        } catch (InvalidArgumentException $e) {
+            return $this->respondError('quotes/' . $id, $e->getMessage());
+        }
 
         return $error === null
             ? $this->respondSuccess('quotes/' . $id, 'Cotización enviada por WhatsApp.')

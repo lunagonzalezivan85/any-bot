@@ -203,10 +203,10 @@ final class AgenticQaTest extends CIUnitTestCase
             [['qty' => [$prod => 100000]], 'enteros entre 0 y 1000'],
             [['qty' => [$prod => '1.5']], 'enteros entre 0 y 1000'],
             [['qty' => [$prod => 'abc']], 'enteros entre 0 y 1000'],
-            [['qty' => [$prod => 1], 'descuento_pct' => '-5'], 'greater than or equal'],
-            [['qty' => [$prod => 1], 'descuento_pct' => '100.01'], 'less than or equal'],
+            [['qty' => [$prod => 1], 'descuento_pct' => '-5'], 'mayor o igual a 0'],
+            [['qty' => [$prod => 1], 'descuento_pct' => '100.01'], 'menor o igual a 100'],
             [['qty' => [999999 => 1]], 'no existen o no están activos'],
-            [['qty' => [$prod => 1], 'payment_url' => 'javascript:alert(1)'], 'URL'],
+            [['qty' => [$prod => 1], 'payment_url' => 'javascript:alert(1)'], 'URL válida'],
         ] as [$data, $msg]) {
             $res = $this->postAs('alfa', '/quotes', ['prospect_id' => $pid] + $data);
             $res->assertStatus(422);

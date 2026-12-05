@@ -25,6 +25,7 @@ php spark migrate        # migraciones
 php spark db:seed MainSeeder  # datos iniciales (planes, tenants y usuarios demo)
 cd services/scraper && npm run dev    # servicio scraping (127.0.0.1:3101)
 cd services/whatsapp && npm run dev   # servicio whatsapp (127.0.0.1:3102)
+cd services/agents && npm run dev     # motor de agentes IA (127.0.0.1:3103)
 ```
 
 ## Cómo levantar y probar el proyecto (Windows / local)
@@ -41,7 +42,7 @@ cd services/whatsapp && npm run dev   # servicio whatsapp (127.0.0.1:3102)
 ### 2. Levantar todos los servicios
 En PowerShell desde la raíz del repo:
 ```powershell
-.\start-services.ps1   # Inicia MariaDB (3306), CI4 (8080), Scraper (3101) y WhatsApp (3102)
+.\start-services.ps1   # Inicia MariaDB (3306), CI4 (8080), Scraper (3101), WhatsApp (3102) y Agentes IA (3103)
 .\stop-services.ps1    # Detiene los servicios
 ```
 Credenciales demo (`MainSeeder`):
