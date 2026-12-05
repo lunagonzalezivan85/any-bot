@@ -46,10 +46,28 @@
                         <span>WhatsApp</span>
                     </a>
                 </li>
+                <li>
+                    <a href="<?= site_url('quotes') ?>" class="tp-link">
+                        <i data-feather="file-text"></i>
+                        <span>Cotizaciones</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="<?= site_url('tickets') ?>" class="tp-link">
+                        <i data-feather="life-buoy"></i>
+                        <span>Tickets</span>
+                    </a>
+                </li>
                 <?php endif; ?>
 
                 <?php if ($rol === 'tenant_admin'): ?>
                 <li class="menu-title mt-2">Administración</li>
+                <li>
+                    <a href="<?= site_url('agents') ?>" class="tp-link">
+                        <i data-feather="cpu"></i>
+                        <span>Agentes IA</span>
+                    </a>
+                </li>
                 <li>
                     <a href="<?= site_url('config') ?>" class="tp-link">
                         <i data-feather="settings"></i>
