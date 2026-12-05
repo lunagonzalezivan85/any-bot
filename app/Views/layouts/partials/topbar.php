@@ -46,10 +46,13 @@
                             <h6 class="text-overflow m-0"><?= esc(session()->get('rol') ?? '') ?></h6>
                         </div>
                         <div class="dropdown-divider"></div>
-                        <a href="<?= site_url('logout') ?>" class="dropdown-item notify-item text-danger">
-                            <i class="mdi mdi-logout fs-16 align-middle me-1"></i>
-                            <span>Cerrar sesión</span>
-                        </a>
+                        <form method="post" action="<?= site_url('logout') ?>" class="m-0">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="dropdown-item notify-item text-danger">
+                                <i class="mdi mdi-logout fs-16 align-middle me-1"></i>
+                                <span>Cerrar sesión</span>
+                            </button>
+                        </form>
                     </div>
                 </li>
             </ul>

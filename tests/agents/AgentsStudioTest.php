@@ -60,7 +60,7 @@ final class AgentsStudioTest extends CIUnitTestCase
     {
         $this->get('/agents')->assertRedirect();
 
-        $agente = ['user_id' => 9999, 'tenant_id' => (int) $this->alfa['tenant_id'], 'rol' => 'agente', 'nombre' => 'Agente'];
+        $agente = ['user_id' => (int) (new UserModel())->where('email', 'agente@alfa.local')->first()['id'], 'tenant_id' => (int) $this->alfa['tenant_id'], 'rol' => 'agente', 'nombre' => 'Agente'];
         foreach (['/agents', '/agents/sandbox', '/catalog', '/knowledge'] as $url) {
             $this->withSession($agente)->withHeaders(self::AJAX)->get($url)->assertStatus(403);
         }
