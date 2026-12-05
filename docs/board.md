@@ -46,4 +46,4 @@
 | TSK-42 estudio-agentes+catalogo | claude-fase2 | done | TSK-41 |
 | TSK-43 motor-agentes-node | claude-fase2 | done | TSK-41, API_AGENTES |
 | TSK-44 cotizaciones+tickets+handoff | claude-fase2 | done | TSK-41, TSK-43 |
-| TSK-45 qa-fase2-agentico | — | pending | TSK-42, TSK-43, TSK-44 |
+| TSK-45 qa-fase2-agentico | claude-fase2 | done | TSK-42, TSK-43, TSK-44 |

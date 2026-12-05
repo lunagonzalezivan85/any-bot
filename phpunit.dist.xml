@@ -51,6 +51,10 @@
         <const name="CONFIGPATH" value="./app/Config/"/>
         <!-- Directory containing the front controller (index.php) -->
         <const name="PUBLICPATH" value="./public/"/>
+        <!-- TSK-45: los tests nunca hablan con microservicios reales (usan la BD de desarrollo, no arm_test) -->
+        <env name="ARM_AGENTS_URL" value="http://127.0.0.1:9" force="true"/>
+        <env name="ARM_SCRAPER_URL" value="http://127.0.0.1:9" force="true"/>
+        <env name="ARM_WHATSAPP_URL" value="http://127.0.0.1:9" force="true"/>
         <!-- Database configuration -->
         <!-- Uncomment to provide your own database for testing
             <env name="database.tests.hostname" value="localhost"/>
