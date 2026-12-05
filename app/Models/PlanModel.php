@@ -12,7 +12,8 @@ class PlanModel extends Model
     protected $useTimestamps = true;
     protected $allowedFields = [
         'nombre', 'max_busquedas_mes', 'max_prospectos',
-        'max_agentes', 'max_conv_wa_dia', 'activo',
+        'max_agentes', 'max_conv_wa_dia', 'max_ai_agents',
+        'max_ai_respuestas_mes', 'activo',
     ];
 }
 
