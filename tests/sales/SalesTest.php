@@ -179,6 +179,12 @@ final class SalesTest extends CIUnitTestCase
         $res = $this->postAs($this->alfa, "/quotes/{$id}/send");
         $res->assertStatus(502);
         $this->assertStringContainsString('no está disponible', (string) $this->json($res)['error']);
+
+        // H-4: prospecto sin WhatsApp válido es error del usuario (422), no del servicio (502).
+        (new ProspectModel())->update($pid, ['wa_valid' => 0]);
+        $res = $this->postAs($this->alfa, "/quotes/{$id}/send");
+        $res->assertStatus(422);
+        $this->assertStringContainsString('WhatsApp válido', (string) $this->json($res)['error']);
     }
 
     public function testTicketsCrudFiltersAndIsolation(): void

@@ -287,28 +287,6 @@
         new ApexCharts(chartEl, options).render();
     }
 
-    function pollNotifications() {
-        fetch('<?= site_url('notifications/unread') ?>', {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (res) {
-            if (!res || !res.ok || !res.data) { return; }
-            var badge = document.getElementById('arm-notif-badge');
-            if (!badge) { return; }
-            var count = Number(res.data.count || 0);
-            badge.textContent = String(count);
-            if (count > 0) {
-                badge.classList.remove('d-none');
-            } else {
-                badge.classList.add('d-none');
-            }
-        })
-        .catch(function () {});
-    }
-
-    pollNotifications();
-    setInterval(pollNotifications, 30000);
 })();
 </script>
 <?= $this->endSection() ?>
