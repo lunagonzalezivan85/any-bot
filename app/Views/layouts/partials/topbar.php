@@ -46,10 +46,13 @@
                             <h6 class="text-overflow m-0"><?= esc(session()->get('rol') ?? '') ?></h6>
                         </div>
                         <div class="dropdown-divider"></div>
-                        <a href="<?= site_url('logout') ?>" class="dropdown-item notify-item text-danger">
-                            <i class="mdi mdi-logout fs-16 align-middle me-1"></i>
-                            <span>Cerrar sesión</span>
-                        </a>
+                        <form method="post" action="<?= site_url('logout') ?>" class="m-0">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="dropdown-item notify-item text-danger">
+                                <i class="mdi mdi-logout fs-16 align-middle me-1"></i>
+                                <span>Cerrar sesión</span>
+                            </button>
+                        </form>
                     </div>
                 </li>
             </ul>
@@ -61,10 +64,10 @@
 <script>
 // H-3: lista de notificaciones no leídas (WhatsApp entrante y traspasos de la IA a una persona).
 (function () {
-    var unreadUrl = <?= json_encode(site_url('notifications/unread')) ?>;
-    var readAllUrl = <?= json_encode(site_url('notifications/read-all')) ?>;
-    var chatUrl = <?= json_encode(site_url('chat/prospect/')) ?>;
-    var csrf = { header: <?= json_encode(config('Security')->headerName) ?>, hash: <?= json_encode(csrf_hash()) ?> };
+    var unreadUrl = <?= json_encode(site_url('notifications/unread'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var readAllUrl = <?= json_encode(site_url('notifications/read-all'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var chatUrl = <?= json_encode(site_url('chat/prospect/'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    var csrf = { header: <?= json_encode(config('Security')->headerName, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, hash: <?= json_encode(csrf_hash(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?> };
     var motivos = {
         solicitud_humano: 'pidió hablar con una persona',
         descuento_excede_limite: 'pidió un descuento mayor al permitido',

@@ -36,7 +36,7 @@
 |---|---|---|
 | TSK-31 integracion-final | orquestador | done |
 
-## WAVE 4 — ARM Agéntico: Ventas y Soporte (Fase 2) `⚪ planificada`
+## WAVE 4 — ARM Agéntico: Ventas y Soporte (Fase 2) `🟢 completada`
 
 > Especificación en `docs/FASE2_ARM_AGENTICO.md` y contrato en `docs/contratos/API_AGENTES.md`.
 
@@ -47,3 +47,15 @@
 | TSK-43 motor-agentes-node | claude-fase2 | done | TSK-41, API_AGENTES |
 | TSK-44 cotizaciones+tickets+handoff | claude-fase2 | done | TSK-41, TSK-43 |
 | TSK-45 qa-fase2-agentico | claude-fase2 | done | TSK-42, TSK-43, TSK-44 |
+
+## WAVE SEC — Análisis de seguridad (paralela) `🟢 completada`
+
+> Plan en `docs/PLAN_SEGURIDAD_PARALELO.md`, checklist en `.devin/skills/arm-seguridad/SKILL.md`, hallazgos en `docs/SECURITY_AUDIT.md`.
+
+| TSK | Agente | Estado | Alcance |
+|---|---|---|---|
+| SEC-1 auth+sesiones+cabeceras | claude-fase2 | done | login, sesión, CSRF, cookies, `secureheaders`, `proxyIPs` |
+| SEC-2 tenant+idor | claude-fase2 | done | `TenantContext`, IDOR, mass-assignment, SQLi, uploads |
+| SEC-3 xss+vistas | claude-fase2 | done | `esc()` en vistas, JS inline, CSP |
+| SEC-4 node | claude-fase2 | done | SSRF scraper, límites de payload, `timingSafeEqual`, `.wa_auth` |
+| SEC-5 cloudflare | claude-fase2 | done | Tunnel, WAF, rate limiting, Access, TLS, secretos |

@@ -103,7 +103,9 @@ export class SessionManager {
 
     async #startSession(tenantId, waitMs) {
         const tenantDir = this.getTenantAuthDir(tenantId);
-        await fs.mkdir(tenantDir, { recursive: true });
+        // SEC-4: las credenciales de Baileys dan control total del WhatsApp del tenant → solo el usuario del servicio.
+        await fs.mkdir(tenantDir, { recursive: true, mode: 0o700 });
+        await fs.chmod(tenantDir, 0o700).catch(() => {});
 
         const { sock, saveCreds } = await this.adapter.createSocket(tenantDir);
         const session = {

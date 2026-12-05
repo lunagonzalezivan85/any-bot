@@ -1,5 +1,6 @@
 const { launchBrowser } = require('./browser');
 const { extractSocialLinks } = require('../phone');
+const { assertPublicUrl, safeFetch } = require('../ssrf');
 
 /**
  * Generic HTML heuristic to extract business cards, phone numbers, websites,
@@ -74,6 +75,7 @@ async function scrapeDirectories({
   maxResults = 60,
   browserFactory = launchBrowser,
   fetcher = globalThis.fetch,
+  lookup,
 }) {
   if (!Array.isArray(directories) || directories.length === 0) {
     return [];
@@ -92,12 +94,15 @@ async function scrapeDirectories({
       : `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}q=${encodeURIComponent(`${rubro} ${zona}`)}`;
 
     try {
+      // SEC-4: url_base la define el tenant → nunca hacia la red interna (servicios en 127.0.0.1, metadata cloud, LAN).
+      await assertPublicUrl(targetUrl, lookup);
+
       // Try lightweight HTTP fetch first, fallback to Puppeteer when selectors require DOM
       let html = '';
       if (typeof fetcher === 'function' && !dir.selectores) {
-        const res = await fetcher(targetUrl, {
+        const res = await safeFetch(targetUrl, {
           headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ARMScraper/1.0)' },
-        });
+        }, { fetcher, lookup });
         if (res.ok) {
           html = await res.text();
         }
@@ -116,6 +121,11 @@ async function scrapeDirectories({
       const browser = await browserFactory();
       try {
         const page = await browser.newPage();
+        // Redirecciones y subrecursos del navegador también pasan por el filtro anti-SSRF.
+        await page.setRequestInterception(true);
+        page.on('request', (request) => {
+          assertPublicUrl(request.url(), lookup).then(() => request.continue(), () => request.abort('blockedbyclient'));
+        });
         await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 25000 });
         const pageHtml = await page.content();
         const parsed = extractFromHtmlHeuristic(pageHtml, targetUrl, {

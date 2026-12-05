@@ -90,7 +90,7 @@ final class ConfigTest extends CIUnitTestCase
 
         // Agente role -> blocked
         $agentSession = [
-            'user_id'   => 9999,
+            'user_id'   => (int) (new UserModel())->where('email', 'agente@alfa.local')->first()['id'],
             'tenant_id' => (int) $this->alfaAdmin['tenant_id'],
             'rol'       => 'agente',
             'nombre'    => 'Agente Prueba',

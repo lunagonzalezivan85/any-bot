@@ -14,15 +14,11 @@ abstract class BaseTenantModel extends Model
 
     /**
      * Scope query to the active tenant (or explicit tenant ID).
+     * SEC-2: sin tenant explícito ni en contexto lanza excepción en vez de devolver filas de todos los tenants.
      */
     public function forTenant(?int $tenantId = null): static
     {
-        $id = $tenantId ?? TenantContext::id();
-        if ($id !== null) {
-            $this->where($this->table . '.tenant_id', $id);
-        }
-
-        return $this;
+        return $this->where($this->table . '.tenant_id', $tenantId ?? TenantContext::requireId());
     }
 }
 

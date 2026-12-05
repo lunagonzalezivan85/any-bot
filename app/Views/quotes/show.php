@@ -73,7 +73,7 @@
     </div>
     <?php if (! empty($quote['payment_url'])): ?>
         <div class="card-footer">
-            Link de pago: <a href="<?= esc($quote['payment_url'], 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($quote['payment_url']) ?></a>
+            Link de pago: <a href="<?= ui_url($quote['payment_url']) ?>" target="_blank" rel="noopener noreferrer"><?= esc($quote['payment_url']) ?></a>
         </div>
     <?php endif; ?>
 </div>

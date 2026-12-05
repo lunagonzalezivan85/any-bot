@@ -240,7 +240,7 @@ class CsvHandler
         ]);
 
         foreach ($rows as $r) {
-            fputcsv($temp, [
+            fputcsv($temp, array_map(self::csvSafe(...), [
                 $r['id'],
                 $r['nombre'],
                 $r['telefono'] ?? '',
@@ -253,7 +253,7 @@ class CsvHandler
                 $r['etapa'],
                 $r['notas'] ?? '',
                 $r['created_at'] ?? '',
-            ]);
+            ]));
         }
 
         rewind($temp);
@@ -261,6 +261,17 @@ class CsvHandler
         fclose($temp);
 
         return $csv;
+    }
+
+    /**
+     * SEC-2: neutraliza fórmulas (CSV injection). Los nombres vienen del scraping; "=HYPERLINK(...)" se ejecutaría
+     * al abrir el export en Excel. Un teléfono "+54 9 11…" o un número negativo se dejan intactos.
+     */
+    public static function csvSafe(mixed $value): string
+    {
+        $value = (string) $value;
+
+        return preg_match('/^[=@\t\r]|^[+-](?![\d\s().-]*$)/', $value) ? "'" . $value : $value;
     }
 
     private function mapHeaders(array $rawHeader): array

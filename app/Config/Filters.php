@@ -82,7 +82,7 @@ class Filters extends BaseFilters
         ],
         'after' => [
             // 'honeypot',
-            // 'secureheaders',
+            'secureheaders', // SEC-1: X-Frame-Options, nosniff, Referrer-Policy…
         ],
     ];
 

@@ -23,6 +23,19 @@ if (! function_exists('ui_badge')) {
     }
 }
 
+if (! function_exists('ui_url')) {
+    /**
+     * SEC-3: href seguro para URLs que vienen de afuera (scraping, CSV). esc() no basta: "javascript:alert(1)"
+     * sobrevive al escapado HTML y se ejecuta al hacer clic. Solo http(s); lo demás → "#".
+     */
+    function ui_url(?string $url): string
+    {
+        $url = trim((string) $url);
+
+        return preg_match('#^https?://#i', $url) ? esc($url) : '#';
+    }
+}
+
 if (! function_exists('ui_date')) {
     function ui_date(?string $utcDate, string $format = 'd/m/Y H:i'): string
     {

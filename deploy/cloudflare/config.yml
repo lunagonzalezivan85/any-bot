@@ -1,0 +1,28 @@
+# Cloudflare Tunnel (cloudflared) para ARM — SEC-5. Guía completa: docs/CLOUDFLARE_SECURITY.md
+#
+# El túnel abre una conexión SALIENTE hacia Cloudflare: el servidor no expone ningún puerto a Internet.
+# Solo la app PHP se publica; MariaDB (3306) y los servicios Node (3101/3102/3103) quedan en 127.0.0.1.
+#
+# Uso:
+#   cloudflared tunnel login
+#   cloudflared tunnel create arm
+#   cloudflared tunnel route dns arm app.TU-DOMINIO.com
+#   cloudflared tunnel --config deploy/cloudflare/config.yml run arm
+#
+# Reemplaza los valores <…> (el UUID y el archivo de credenciales los imprime `tunnel create`).
+# El archivo de credenciales es un secreto: fuera del repositorio (*.json no se versiona aquí).
+
+tunnel: <TUNNEL_UUID>
+credentials-file: <RUTA>/.cloudflared/<TUNNEL_UUID>.json
+
+ingress:
+  # La app PHP debe escuchar solo en loopback (Apache/Nginx + PHP-FPM, o `php spark serve --host 127.0.0.1`).
+  # cloudflared envía CF-Connecting-IP (IP real, ver App::$proxyIPs) y X-Forwarded-Proto: https
+  # (necesario para que CI4 acepte las cookies Secure de producción).
+  - hostname: app.<TU-DOMINIO>.com
+    service: http://127.0.0.1:8080
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+  # Todo lo demás (otros hostnames, puertos internos) → 404. Nunca publicar 3101/3102/3103/3306.
+  - service: http_status:404

@@ -2,12 +2,16 @@
 
 namespace App\Controllers;
 
+use App\Libraries\LoginThrottle;
 use App\Libraries\TenantContext;
 use App\Models\TenantModel;
 use App\Models\UserModel;
 
 class AuthController extends BaseController
 {
+    // Hash de relleno: con un email inexistente igual se corre password_verify (mismo tiempo de respuesta).
+    private const DUMMY_HASH = '$2y$12$4alx20jMqTi3twiLEWvxS.116wMlG2A0YDpy6CqqnmREueKs9y30e';
+
     public function loginForm()
     {
         if (session()->get('user_id')) {
@@ -19,6 +23,11 @@ class AuthController extends BaseController
 
     public function attemptLogin()
     {
+        $ip = $this->request->getIPAddress();
+        if (LoginThrottle::blocked($ip)) {
+            return redirect()->back()->withInput()->with('error', 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
+        }
+
         $rules = [
             'email'    => 'required|valid_email',
             'password' => 'required|min_length[6]',
@@ -31,8 +40,11 @@ class AuthController extends BaseController
         $email    = (string) $this->request->getPost('email');
         $password = (string) $this->request->getPost('password');
         $user     = (new UserModel())->where('email', $email)->first();
+        $valid    = password_verify($password, $user['password'] ?? self::DUMMY_HASH);
 
-        if (! $user || ! $user['activo'] || ! password_verify($password, $user['password'])) {
+        if (! $user || ! $user['activo'] || ! $valid) {
+            LoginThrottle::fail($ip);
+
             return redirect()->back()->withInput()->with('error', 'Credenciales inválidas o usuario inactivo.');
         }
 
@@ -43,7 +55,8 @@ class AuthController extends BaseController
             }
         }
 
-        session()->regenerate();
+        LoginThrottle::clear($ip);
+        session()->regenerate(true);
         session()->set([
             'user_id'   => (int) $user['id'],
             'tenant_id' => $user['tenant_id'] !== null ? (int) $user['tenant_id'] : null,
