@@ -1,0 +1,22 @@
+{
+  "name": "arm-agents-service",
+  "version": "1.0.0",
+  "description": "Motor agéntico interno de ARM (respuestas IA, RAG por tenant, extracción web)",
+  "type": "module",
+  "private": true,
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "mysql2": "^3.26.1",
+    "unpdf": "^2.2.3"
+  }
+}
