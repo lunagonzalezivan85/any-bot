@@ -58,3 +58,20 @@ Ya correcto sin cambios: CSRF global en POST (salvo `internal/*`, protegido con 
 | S4-6 | Info | Ventana de DNS rebinding entre la resolución y la conexión (scraper y `extract-url`). | **Aceptado:** marcado `ponytail:` en el código; cerrarlo fijando la IP resuelta si los servicios se exponen más allá de loopback. |
 
 **Verificación:** `services/scraper` → `12/12` (4 de SSRF); `services/whatsapp` → `6/6`; `services/agents` → `21/21`.
+
+## SEC-5 — Cloudflare y secretos
+
+| # | Severidad | Hallazgo | Estado |
+|---|---|---|---|
+| S5-1 | Media | No había configuración de borde: sin guía, la app se publicaría con puertos abiertos y sin WAF, rate limiting ni protección extra en `/superadmin`. | **Listo para aplicar:** `deploy/cloudflare/config.yml` (túnel saliente, solo la app PHP, 404 por defecto) y `docs/CLOUDFLARE_SECURITY.md`: TLS Full (strict), HSTS, WAF administrado + OWASP, Bot Fight, 4 reglas de rate limiting, Access para `/superadmin`, bypass de caché, variables de producción y comprobaciones. |
+| S5-2 | Info | Escaneo de secretos (árbol + historial completo de git: `.env`, claves privadas, tokens de GitHub/Slack/AWS/OpenAI/Gemini, `ARM_INTERNAL_TOKEN`, credenciales de Baileys). | **Sin secretos del proyecto.** Única coincidencia: API key de Google Maps del template de terceros `template/silva/html/maps-google` (demo del proveedor, solo lectura, no servida por la app). No reutilizarla. |
+| S5-3 | Info | Usuario `root` sin contraseña en la BD de desarrollo. | **Aceptado en local;** en producción usar un usuario propio con permisos solo sobre `arm` (ver guía §5). |
+
+## Cierre de la wave SEC
+
+Suites completas sobre la rama `sec-5` (incluye SEC-1…SEC-5):
+
+- `php vendor/bin/phpunit --no-coverage` → `OK (76 tests, 764 assertions)` (16 tests nuevos de seguridad: `SecurityAuthTest`, `TenantIdorAuditTest`, `XssViewsAuditTest`).
+- `cd services/scraper && npm test` → `12/12`; `cd services/whatsapp && npm test` → `6/6`; `cd services/agents && npm test` → `21/21`.
+
+**Resumen:** 4 hallazgos altos corregidos (fuerza bruta en login, sesiones de usuarios desactivados, enlaces `javascript:` desde datos scrapeados, SSRF en el scraper), 7 medios/bajos corregidos y la configuración de Cloudflare lista para aplicar. Deuda aceptada y documentada: `'unsafe-inline'` en la CSP (S3-3) y ventana de DNS rebinding (S4-6).
