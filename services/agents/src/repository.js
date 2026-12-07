@@ -25,15 +25,24 @@ export class AgentsRepository {
     }
 
     getAgent(tenantId, agentId) {
-        return this.#one('SELECT * FROM ai_agents WHERE id = ? AND tenant_id = ? LIMIT 1', [agentId, tenantId]);
+        return this.#one(
+            'SELECT a.*, k.api_key_enc AS llm_api_key_enc FROM ai_agents a LEFT JOIN llm_keys k ON k.id = a.llm_key_id AND k.tenant_id = a.tenant_id AND k.activo = 1 WHERE a.id = ? AND a.tenant_id = ? LIMIT 1',
+            [agentId, tenantId]
+        );
     }
 
     activeAgents(tenantId) {
-        return this.#rows('SELECT * FROM ai_agents WHERE tenant_id = ? AND activo = 1 ORDER BY id', [tenantId]);
+        return this.#rows(
+            'SELECT a.*, k.api_key_enc AS llm_api_key_enc FROM ai_agents a LEFT JOIN llm_keys k ON k.id = a.llm_key_id AND k.tenant_id = a.tenant_id AND k.activo = 1 WHERE a.tenant_id = ? AND a.activo = 1 ORDER BY a.id',
+            [tenantId]
+        );
     }
 
     anyAgent(tenantId) {
-        return this.#one('SELECT * FROM ai_agents WHERE tenant_id = ? ORDER BY activo DESC, id LIMIT 1', [tenantId]);
+        return this.#one(
+            'SELECT a.*, k.api_key_enc AS llm_api_key_enc FROM ai_agents a LEFT JOIN llm_keys k ON k.id = a.llm_key_id AND k.tenant_id = a.tenant_id AND k.activo = 1 WHERE a.tenant_id = ? ORDER BY a.activo DESC, a.id LIMIT 1',
+            [tenantId]
+        );
     }
 
     async monthlyAiUsage(tenantId, monthStartUtc) {

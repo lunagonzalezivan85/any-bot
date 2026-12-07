@@ -9,6 +9,6 @@ class AiAgentModel extends BaseTenantModel
     protected $useTimestamps = true;
     protected $allowedFields = [
         'tenant_id', 'nombre', 'rol', 'objetivo', 'tono', 'provider', 'model',
-        'system_prompt', 'max_descuento_pct', 'horario_json', 'activo',
+        'llm_key_id', 'system_prompt', 'max_descuento_pct', 'horario_json', 'activo',
     ];
 }

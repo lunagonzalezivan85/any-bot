@@ -161,6 +161,7 @@ export async function extractFromUrl({ repo, llm, fetchPage = fetchPublicPage },
     const raw = await llm.chat({
         provider: agent?.provider,
         model: agent?.model,
+        apiKeyEnc: agent?.llm_api_key_enc || '',
         json: true,
         system:
             'Extraes datos comerciales de una página web. Responde SOLO un objeto JSON con la forma ' +

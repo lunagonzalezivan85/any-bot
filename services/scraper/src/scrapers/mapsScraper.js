@@ -44,7 +44,7 @@ async function scrapeGoogleMaps({ rubro, zona, maxResults = 60, browserFactory =
     await page.setUserAgent(DEFAULT_USER_AGENT);
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(searchUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForSelector('a[href*="/maps/place/"]', { timeout: 12000 }).catch(() => {});
+    await page.waitForSelector('a[href*="/maps/place/"]', { timeout: 12000 }).catch(() => { });
     await delay(1500);
 
     // Collect place URLs from the results feed
@@ -63,6 +63,10 @@ async function scrapeGoogleMaps({ rubro, zona, maxResults = 60, browserFactory =
       return urls;
     }, maxResults);
 
+    if (placeUrls.length === 0 && page.url().includes('/maps/place/')) {
+      placeUrls.push(page.url());
+    }
+
     const results = [];
     for (const url of placeUrls.slice(0, maxResults)) {
       try {
@@ -71,9 +75,17 @@ async function scrapeGoogleMaps({ rubro, zona, maxResults = 60, browserFactory =
 
         const raw = await page.evaluate(() => {
           const nombre = document.querySelector('h1')?.textContent?.trim() || '';
-          const ratingText =
-            document.querySelector('div[role="main"] span[aria-hidden="true"]')?.textContent || '';
-          const rating = parseFloat(ratingText.replace(',', '.')) || null;
+
+          const f7Text = document.querySelector('div.F7nice')?.textContent?.trim() || '';
+          const starAria =
+            document
+              .querySelector('span[role="img"][aria-label*="estrella"], span[role="img"][aria-label*="star"]')
+              ?.getAttribute('aria-label') || '';
+          const ratingMatch = (starAria || f7Text).match(/(\d+[.,]\d+|\d+)/);
+          const rating = ratingMatch ? parseFloat(ratingMatch[1].replace(',', '.')) : null;
+
+          const countMatch = f7Text.match(/\(([\d.,\s]+)\)/);
+          const num_resenas = countMatch ? parseInt(countMatch[1].replace(/[^\d]/g, ''), 10) || 0 : 0;
 
           const phoneBtn = document.querySelector('button[data-item-id^="phone:"]');
           const telefono = phoneBtn?.getAttribute('aria-label')?.replace(/^[^:]+:\s*/, '') || null;
@@ -86,11 +98,41 @@ async function scrapeGoogleMaps({ rubro, zona, maxResults = 60, browserFactory =
 
           const links = Array.from(document.querySelectorAll('a[href]')).map((a) => a.href);
 
-          return { nombre, rating, telefono, direccion, web, links };
+          return { nombre, rating, num_resenas, telefono, direccion, web, links };
         });
 
+        let resenas = [];
+        try {
+          const revTab = await page.$('button[role="tab"][aria-label*="Rese"], button[role="tab"][aria-label*="Review"]');
+          if (revTab) {
+            await revTab.click();
+            await page.waitForSelector('div.jftiEf[data-review-id]', { timeout: 4000 }).catch(() => { });
+            await delay(600);
+            resenas = await page.evaluate(() => {
+              const seen = new Set();
+              const out = [];
+              for (const el of document.querySelectorAll('div.jftiEf[data-review-id], div[data-review-id]')) {
+                const rid = el.getAttribute('data-review-id');
+                if (rid && seen.has(rid)) continue;
+                if (rid) seen.add(rid);
+                const texto = el.querySelector('span.wiI7pd')?.textContent?.trim() || '';
+                if (!texto) continue;
+                out.push({
+                  autor: el.querySelector('div.d4r55')?.textContent?.trim() || 'Cliente',
+                  rating: el.querySelector('span[role="img"]')?.getAttribute('aria-label')?.trim() || null,
+                  texto: texto.slice(0, 400),
+                });
+                if (out.length >= 5) break;
+              }
+              return out;
+            });
+          }
+        } catch (_) {
+          // Keep place even if reviews tab fails to load
+        }
+
         if (raw.nombre) {
-          results.push(normalizeMapsItem({ ...raw, fuente_url: url }, { rubro, zona }));
+          results.push(normalizeMapsItem({ ...raw, resenas, fuente_url: url }, { rubro, zona }));
         }
       } catch (_) {
         // Skip individual place errors without failing the entire search

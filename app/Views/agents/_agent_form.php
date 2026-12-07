@@ -40,9 +40,20 @@ $val     = static fn (string $field, string $default = '') => esc((string) ($a[$
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="col-md-8">
+    <div class="col-md-4">
         <label class="form-label" for="<?= $prefix ?>-model">Modelo</label>
         <input type="text" class="form-control" id="<?= $prefix ?>-model" name="model" value="<?= $val('model', 'llama3.1') ?>" required maxlength="100" placeholder="Ej. llama3.1, gpt-4o-mini, gemini-1.5-flash">
+    </div>
+    <div class="col-md-4">
+        <label class="form-label" for="<?= $prefix ?>-key">API Key <a href="<?= site_url('agents/keys') ?>" class="small ms-1">Gestionar</a></label>
+        <select class="form-select" id="<?= $prefix ?>-key" name="llm_key_id">
+            <option value="">Por defecto (.env / Ollama)</option>
+            <?php foreach ($llmKeys ?? [] as $k): ?>
+                <option value="<?= (int) $k['id'] ?>" <?= (string) ($a['llm_key_id'] ?? '') === (string) $k['id'] ? 'selected' : '' ?>>
+                    [<?= esc(strtoupper((string) $k['provider'])) ?>] <?= esc($k['nombre']) ?> (<?= esc($k['key_hint']) ?>)
+                </option>
+            <?php endforeach; ?>
+        </select>
     </div>
     <div class="col-12">
         <label class="form-label" for="<?= $prefix ?>-prompt">Instrucciones del agente</label>

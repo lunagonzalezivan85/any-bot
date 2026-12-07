@@ -10,6 +10,11 @@ $routes->group('agents', $agentsFilter, static function ($routes) {
     $routes->post('(:num)/toggle', 'AiAgentsController::toggle/$1');
     $routes->post('(:num)/delete', 'AiAgentsController::delete/$1');
 
+    $routes->get('keys', 'LlmKeysController::index');
+    $routes->post('keys', 'LlmKeysController::create');
+    $routes->post('keys/(:num)/toggle', 'LlmKeysController::toggle/$1');
+    $routes->post('keys/(:num)/delete', 'LlmKeysController::delete/$1');
+
     $routes->get('sandbox', 'SandboxController::index');
     $routes->post('sandbox', 'SandboxController::send');
 });

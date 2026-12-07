@@ -35,7 +35,7 @@ const app = createApp({
     internalToken: config.internalToken,
     deps: {
         repo: new AgentsRepository(pool),
-        llm: createLlm(config.llm),
+        llm: createLlm({ ...config.llm, internalToken: config.internalToken }),
         whatsapp,
         knowledgeDir: config.knowledgeDir,
     },

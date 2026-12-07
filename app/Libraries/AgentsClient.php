@@ -27,7 +27,7 @@ class AgentsClient
             'tenant_id'   => $tenantId,
             'ai_agent_id' => $agentId,
             'prompt_test' => $prompt,
-        ], 60);
+        ], 25);
     }
 
     /**
@@ -55,6 +55,7 @@ class AgentsClient
      */
     protected function request(string $path, array $payload, int $timeout): array
     {
+        @set_time_limit($timeout + 10);
         try {
             $response = \Config\Services::curlrequest([
                 'timeout'         => $timeout,

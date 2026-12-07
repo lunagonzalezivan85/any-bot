@@ -2,6 +2,7 @@
 $activeNav = $activeNav ?? 'agents';
 $navItems  = [
     'agents'    => ['url' => 'agents', 'icon' => 'cpu', 'label' => 'Agentes IA'],
+    'keys'      => ['url' => 'agents/keys', 'icon' => 'key', 'label' => 'API Keys'],
     'sandbox'   => ['url' => 'agents/sandbox', 'icon' => 'message-circle', 'label' => 'Sandbox'],
     'catalog'   => ['url' => 'catalog', 'icon' => 'package', 'label' => 'Catálogo'],
     'knowledge' => ['url' => 'knowledge', 'icon' => 'book-open', 'label' => 'Conocimiento'],

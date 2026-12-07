@@ -285,6 +285,56 @@ final class AgentsStudioTest extends CIUnitTestCase
         $this->assertTrue((new KnowledgeBase($client))->approve($docs[0]), 'aprobar reindexa');
     }
 
+    public function testLlmKeyManagerAndAgentSelectionIsolation(): void
+    {
+        $keyModel   = new \App\Models\LlmKeyModel();
+        $agentModel = new AiAgentModel();
+        $keyId      = null;
+        $agentId    = null;
+
+        try {
+            $res = $this->postAs($this->alfa, '/agents/keys', [
+                'nombre'   => 'OpenAI Test Key',
+                'provider' => 'openai',
+                'api_key'  => 'sk-test-1234567890abcdef',
+            ]);
+            $res->assertStatus(200);
+            $json  = $this->json($res);
+            $keyId = (int) ($json['data']['id'] ?? 0);
+            $this->assertGreaterThan(0, $keyId);
+
+            $stored = $keyModel->find($keyId);
+            $this->assertSame('••••cdef', $stored['key_hint']);
+            $this->assertNotSame('sk-test-1234567890abcdef', $stored['api_key_enc']);
+            $this->assertSame('sk-test-1234567890abcdef', \App\Libraries\SecretVault::decrypt($stored['api_key_enc']));
+
+            $page = $this->withSession($this->session($this->alfa))->get('/agents/keys');
+            $page->assertStatus(200);
+            $page->assertDontSee('sk-test-1234567890abcdef');
+            $page->assertSee('••••cdef');
+
+            // Tenant Beta cannot toggle or delete Tenant Alfa's key
+            $crossToggle = $this->postAs($this->beta, "/agents/keys/{$keyId}/toggle");
+            $crossToggle->assertStatus(404);
+
+            // Tenant Beta cannot link Tenant Alfa's key to its own agent
+            $agentRes = $this->postAs($this->beta, '/agents', $this->agentPayload([
+                'nombre'     => 'Agente Beta Test',
+                'llm_key_id' => (string) $keyId,
+            ]));
+            $agentRes->assertStatus(200);
+            $agentId = (int) ($this->json($agentRes)['data']['id'] ?? 0);
+            $this->assertNull($agentModel->find($agentId)['llm_key_id']);
+        } finally {
+            if ($agentId) {
+                $agentModel->delete($agentId);
+            }
+            if ($keyId) {
+                $keyModel->delete($keyId);
+            }
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */

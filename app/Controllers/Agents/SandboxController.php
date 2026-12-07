@@ -35,6 +35,16 @@ class SandboxController extends BaseAgentsController
         $result = (new AgentsClient())->sandbox(TenantContext::requireId(), $agentId, $prompt);
 
         if ($this->request->isAJAX()) {
+            if (! ($result['ok'] ?? false)) {
+                $err = (string) ($result['error'] ?? '');
+                if ($err === 'llm_http_503') {
+                    $result['error'] = 'El modelo de IA está saturado temporalmente (HTTP 503). Intenta de nuevo en unos segundos.';
+                } elseif ($err === 'llm_http_429') {
+                    $result['error'] = 'Se alcanzó el límite temporal de peticiones de tu API Key (HTTP 429).';
+                }
+            }
+            $result['csrf'] = ['name' => csrf_token(), 'hash' => csrf_hash()];
+
             return $this->response->setStatusCode($result['ok'] ? 200 : 502)->setJSON($result);
         }
 

@@ -137,6 +137,7 @@ export async function decide({ repo, llm }, { tenantId, agent, text, history = [
     const raw = await llm.chat({
         provider: agent.provider,
         model: agent.model,
+        apiKeyEnc: agent.llm_api_key_enc || '',
         json: true,
         system: systemPrompt(agent, ctx),
         messages: [...history, { role: 'user', content: text }],

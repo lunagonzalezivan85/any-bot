@@ -4,6 +4,7 @@ namespace App\Controllers\Agents;
 
 use App\Libraries\TenantContext;
 use App\Models\AiAgentModel;
+use App\Models\LlmKeyModel;
 use App\Models\PlanModel;
 use App\Models\TenantModel;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -24,6 +25,7 @@ class AiAgentsController extends BaseAgentsController
         'tono'              => 'permit_empty|max_length[60]',
         'provider'          => 'required|in_list[ollama,openai,gemini]',
         'model'             => 'required|max_length[100]|regex_match[/^[\w.:\/-]+$/]',
+        'llm_key_id'        => 'permit_empty|is_natural_no_zero',
         'system_prompt'     => 'required|min_length[10]|max_length[8000]',
         'max_descuento_pct' => 'required|decimal|greater_than_equal_to[0]|less_than_equal_to[100]',
         'desde'             => 'permit_empty|regex_match[/^([01]\d|2[0-3]):[0-5]\d$/]',
@@ -34,10 +36,18 @@ class AiAgentsController extends BaseAgentsController
     {
         $tenantId = TenantContext::requireId();
 
+        $llmKeys  = (new LlmKeyModel())
+            ->select('id, nombre, provider, key_hint, activo')
+            ->forTenant($tenantId)
+            ->where('activo', 1)
+            ->orderBy('nombre', 'ASC')
+            ->findAll();
+
         return view('agents/index', [
             'title'     => 'Agentes IA — ARM',
             'activeNav' => 'agents',
             'agents'    => (new AiAgentModel())->forTenant($tenantId)->orderBy('id', 'DESC')->findAll(),
+            'llmKeys'   => $llmKeys,
             'usage'     => $this->aiAgentUsage($tenantId),
         ]);
     }
@@ -108,6 +118,11 @@ class AiAgentsController extends BaseAgentsController
         $desde = $post('desde');
         $hasta = $post('hasta');
 
+        $llmKeyId = $post('llm_key_id') !== '' ? (int) $post('llm_key_id') : null;
+        if ($llmKeyId !== null && ! $this->findOwnedRecord(new LlmKeyModel(), $llmKeyId)) {
+            $llmKeyId = null;
+        }
+
         return [
             'nombre'            => $post('nombre'),
             'rol'               => $post('rol'),
@@ -115,6 +130,7 @@ class AiAgentsController extends BaseAgentsController
             'tono'              => $post('tono') ?: null,
             'provider'          => $post('provider'),
             'model'             => $post('model'),
+            'llm_key_id'        => $llmKeyId,
             'system_prompt'     => $post('system_prompt'),
             'max_descuento_pct' => $post('max_descuento_pct'),
             'horario_json'      => ($desde !== '' && $hasta !== '')
