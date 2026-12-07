@@ -211,6 +211,45 @@ final class ProspectsTest extends CIUnitTestCase
         $this->assertSame(1, $count);
     }
 
+    public function testLocalPhonesGetTenantCountryCode(): void
+    {
+        // Reglas puras: local → prefijo del país; "+"/"00" y número que ya trae el prefijo se respetan.
+        $this->assertSame('+50589567142', CsvHandler::normalizePhone('8956 7142', '505'));
+        $this->assertSame('+50589567142', CsvHandler::normalizePhone('505 8956 7142', '505'));
+        $this->assertSame('+5491145551234', CsvHandler::normalizePhone('+54 9 11 4555-1234', '505'));
+        $this->assertSame('+5491145551234', CsvHandler::normalizePhone('0054 9 11 4555 1234', '505'));
+        $this->assertSame('+541145551234', CsvHandler::normalizePhone('011 4555-1234', '54'));
+        $this->assertSame('505', CsvHandler::callingCode('ni'));
+        $this->assertSame('54', CsvHandler::callingCode('Nicaragua'));
+
+        // Formulario manual y CSV usan el país del tenant (alfa pasado temporalmente a NI).
+        $tenantId    = (int) $this->alfaUser['tenant_id'];
+        $tenantModel = new TenantModel();
+        $origPais    = $tenantModel->find($tenantId)['pais'];
+        $tenantModel->update($tenantId, ['pais' => 'NI']);
+        $csvFile = tempnam(sys_get_temp_dir(), 'arm_csv_') . '.csv';
+        file_put_contents($csvFile, "nombre,telefono\nCSV Managua,8548 7817\n");
+
+        try {
+            $this->withSession($this->actingAs($this->alfaUser))->post('/prospects/store', [
+                csrf_token() => csrf_hash(),
+                'nombre'     => 'Manual Managua',
+                'telefono'   => '8956 7142',
+            ]);
+            (new CsvHandler())->importFromFile($csvFile, $tenantId, (int) $this->alfaUser['id']);
+
+            $rows = (new ProspectModel())->forTenant($tenantId)
+                ->whereIn('nombre', ['Manual Managua', 'CSV Managua'])->orderBy('nombre')->findAll();
+            foreach ($rows as $r) {
+                $this->createdProspectIds[] = (int) $r['id'];
+            }
+            $this->assertSame(['+50585487817', '+50589567142'], array_column($rows, 'telefono'));
+        } finally {
+            $tenantModel->update($tenantId, ['pais' => $origPais]);
+            @unlink($csvFile);
+        }
+    }
+
     public function testCsvImportExportAndPlanLimit(): void
     {
         $tenantId = (int) $this->alfaUser['tenant_id'];

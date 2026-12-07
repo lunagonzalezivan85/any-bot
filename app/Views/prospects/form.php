@@ -24,7 +24,7 @@
                         <div class="col-md-6">
                             <label class="form-label" for="telefono">Teléfono (WhatsApp)</label>
                             <input type="text" id="telefono" name="telefono" class="form-control" maxlength="30"
-                                   placeholder="+5491112345678"
+                                   placeholder="Local (8956 7142) o con +país"
                                    value="<?= esc(old('telefono', $prospect['telefono'] ?? '')) ?>">
                         </div>
                         <div class="col-md-6">
