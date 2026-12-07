@@ -78,7 +78,7 @@ ARM es una plataforma **multi-tenant SaaS** de prospección comercial. Cada tena
 > Las siguientes decisiones quedan fijadas como reglas de negocio:
 
 - **R-A (Visibilidad de agentes):** Por defecto el agente ve **todos** los prospectos del tenant; existe campo `assigned_to` para responsable. Si se requiere restricción por agente, será flag configurable en fase 2.
-- **R-B (Dedupe):** Un hallazgo/prospecto se considera duplicado si coincide el **teléfono normalizado** (E.164) dentro del mismo `tenant_id`. El duplicado no se crea; se enlaza al existente.
+- **R-B (Dedupe):** Un hallazgo/prospecto se considera duplicado si coincide el **teléfono normalizado** (E.164) dentro del mismo `tenant_id`. El duplicado no se crea; se enlaza al existente. Los números locales (Google Maps no da prefijo) toman el código del país del tenant (`tenants.pais`, ISO-2).
 - **R-C (Límite diario WA):** Cuenta solo **conversaciones nuevas iniciadas** por día. Responder en conversación abierta es libre. Mensaje bloqueado → error claro "Límite diario alcanzado (N). Intenta mañana."
 - **R-D (Número sin WhatsApp):** Si Baileys reporta que el número no existe en WhatsApp, el prospecto se marca `wa_valid = false` y se deshabilita el chat para él.
 - **R-E (Sesión caída):** Si la sesión WA se desvincula, se muestra estado "Desconectado" con botón para re-vincular QR. Los mensajes entrantes en ese periodo se pierden (limitación de la API no oficial — documentado).

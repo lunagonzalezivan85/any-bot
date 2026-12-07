@@ -4,7 +4,7 @@ const http = require('node:http');
 
 const { loadConfig } = require('../src/config');
 const { createApp } = require('../src/app');
-const { normalizePhone, extractSocialLinks } = require('../src/phone');
+const { normalizePhone, callingCode, extractSocialLinks } = require('../src/phone');
 const { processSearchJob } = require('../src/worker');
 const { extractFromHtmlHeuristic } = require('../src/scrapers/directoryScraper');
 
@@ -215,6 +215,35 @@ describe('Phone normalization, dedupe, and worker', () => {
     assert.equal(statusUpdates.length, 2);
     assert.ok(statusUpdates[0].sql.includes("estado = 'running'"));
     assert.ok(statusUpdates[1].sql.includes("estado = 'done'"));
+  });
+
+  it('uses the tenant country for local phones and writes UTC timestamps', async () => {
+    assert.equal(callingCode('ni'), '505');
+    assert.equal(callingCode('Narnia'), '54');
+    assert.equal(normalizePhone('8956 7142', '505'), '+50589567142');
+    assert.equal(normalizePhone('+505 8956 7142', '54'), '+50589567142');
+
+    const sqls = [];
+    const inserted = [];
+    const mockDb = {
+      async query(sql, params) {
+        sqls.push(sql);
+        if (sql.startsWith('SELECT id, tenant_id, rubro, zona, fuentes FROM searches')) {
+          return [{ id: 9, tenant_id: 3, rubro: 'dentistas', zona: 'Managua', fuentes: '["google_maps"]' }];
+        }
+        if (sql.startsWith('SELECT pais FROM tenants')) return [{ pais: 'NI' }];
+        if (sql.startsWith('INSERT INTO findings')) inserted.push(params);
+        return [];
+      },
+    };
+    // Google Maps entrega el teléfono en formato local, sin prefijo de país.
+    const mapsScraper = async () => [{ nombre: 'Clínica Mongalo', telefono: '8956 7142', fuente: 'google_maps' }];
+
+    await processSearchJob({ search_id: 9 }, { db: mockDb, mapsScraper });
+
+    assert.equal(inserted[0][3], '+50589567142');
+    assert.ok(sqls.every((s) => !s.includes('NOW()')), 'sin NOW(): la app guarda fechas en UTC');
+    assert.ok(sqls.some((s) => s.includes('UTC_TIMESTAMP()')));
   });
 
   it('extracts business cards and social links via directory heuristic', () => {
