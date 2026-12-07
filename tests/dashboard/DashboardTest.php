@@ -80,7 +80,7 @@ final class DashboardTest extends CIUnitTestCase
         if ($this->createdProspectIds !== []) {
             $pm = new ProspectModel();
             foreach ($this->createdProspectIds as $id) {
-                $pm->delete($id);
+                $pm->delete($id, true);
             }
             $this->createdProspectIds = [];
         }

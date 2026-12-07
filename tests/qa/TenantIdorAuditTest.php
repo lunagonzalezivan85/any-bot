@@ -154,7 +154,7 @@ final class TenantIdorAuditTest extends CIUnitTestCase
             $this->assertStringContainsString(",+5491166660000,", $csv, 'los teléfonos no se tocan');
             $this->assertStringContainsString(",'@SUM(1+1),", $csv);
         } finally {
-            (new ProspectModel())->delete($id);
+            (new ProspectModel())->delete($id, true);
         }
     }
 

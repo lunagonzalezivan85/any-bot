@@ -133,7 +133,76 @@ final class ChatTest extends CIUnitTestCase
                 ->countAllResults();
             $this->assertSame(0, $msgCount);
         } finally {
-            (new ProspectModel())->delete($prospectId);
+            (new ProspectModel())->delete($prospectId, true);
+        }
+    }
+
+    /**
+     * R-I: eliminar un prospecto archiva su chat. Los mensajes, actividades, cotizaciones y tickets se conservan,
+     * desaparece de la bandeja y ya no se le puede escribir desde la app.
+     */
+    public function testDeletingProspectArchivesChatAndBlocksSending(): void
+    {
+        $tenantId   = (int) $this->alfaUser['tenant_id'];
+        $session    = $this->sessionFor($this->alfaUser);
+        $prospectId = $this->createTestProspect($tenantId, ['nombre' => 'Cliente Archivado RI', 'telefono' => '+50588887777']);
+        $db         = db_connect();
+        $newId      = null;
+
+        try {
+            $msgId = (int) (new WaMessageModel())->insert([
+                'tenant_id' => $tenantId, 'prospect_id' => $prospectId, 'direccion' => 'in', 'tipo' => 'text',
+                'cuerpo' => 'Hola, historial R-I', 'estado' => 'delivered',
+            ], true);
+            $db->table('quotes')->insert(['tenant_id' => $tenantId, 'prospect_id' => $prospectId, 'items_json' => '[]', 'estado' => 'borrador', 'total' => 10]);
+            $quoteId = (int) $db->insertID();
+            $db->table('tickets')->insert(['tenant_id' => $tenantId, 'prospect_id' => $prospectId, 'asunto' => 'Ticket R-I', 'estado' => 'abierto', 'prioridad' => 'media']);
+            $ticketId = (int) $db->insertID();
+
+            $mock = $this->createMock(WaClient::class);
+            $mock->method('getSession')->willReturn(['ok' => true, 'data' => ['estado' => 'connected', 'qr' => null], 'error' => null, 'offline' => false]);
+            $mock->method('getUnread')->willReturn(['ok' => true, 'data' => ['conversaciones_no_leidas' => 0], 'error' => null, 'offline' => false]);
+            $mock->expects($this->never())->method('sendMessage');
+            Chat::setWaClient($mock);
+
+            $this->withSession($session)->post('/prospects/delete/' . $prospectId, [csrf_token() => csrf_hash()])
+                ->assertRedirectTo(site_url('prospects'));
+
+            // Archivado, no borrado: el prospecto sale de la app pero la fila y su historial siguen.
+            $this->assertNull((new ProspectModel())->find($prospectId));
+            $this->assertNotNull((new ProspectModel())->withDeleted()->find($prospectId)['deleted_at']);
+            $this->assertNotNull((new WaMessageModel())->find($msgId));
+            $this->assertSame(1, $db->table('quotes')->where('id', $quoteId)->countAllResults());
+            $this->assertSame(1, $db->table('tickets')->where('id', $ticketId)->countAllResults());
+
+            // Fuera de la bandeja y sin poder abrir el chat ni escribirle.
+            $this->withSession($session)->get('/chat')->assertDontSee('Cliente Archivado RI');
+            $threw404 = false;
+            try {
+                $this->withSession($session)->get('/chat/prospect/' . $prospectId);
+            } catch (PageNotFoundException) {
+                $threw404 = true;
+            }
+            $this->assertTrue($threw404);
+            $this->withSession($session)->post('/chat/send', [
+                csrf_token() => csrf_hash(), 'prospect_id' => $prospectId, 'tipo' => 'text', 'body' => 'No debe salir',
+            ])->assertSessionHas('error', 'Prospecto no encontrado.');
+            $this->assertSame(1, (new WaMessageModel())->where('prospect_id', $prospectId)->countAllResults());
+
+            // El mismo número puede volver a cargarse como prospecto nuevo (chat limpio).
+            $this->withSession($session)->post('/prospects/store', [
+                csrf_token() => csrf_hash(), 'nombre' => 'Cliente Vuelve RI', 'telefono' => '+505 8888 7777',
+            ]);
+            $new   = (new ProspectModel())->forTenant($tenantId)->where('telefono', '+50588887777')->first();
+            $newId = $new['id'] ?? null;
+            $this->assertNotNull($newId);
+            $this->assertNotSame($prospectId, (int) $newId);
+        } finally {
+            // Purga el prospecto: la FK borra en cascada su mensaje, cotización y ticket de prueba.
+            if ($newId !== null) {
+                (new ProspectModel())->delete((int) $newId, true);
+            }
+            (new ProspectModel())->delete($prospectId, true);
         }
     }
 
@@ -161,7 +230,7 @@ final class ChatTest extends CIUnitTestCase
             $msgCount = (new WaMessageModel())->where('prospect_id', $prospectId)->countAllResults();
             $this->assertSame(0, $msgCount);
         } finally {
-            (new ProspectModel())->delete($prospectId);
+            (new ProspectModel())->delete($prospectId, true);
         }
     }
 
@@ -219,7 +288,7 @@ final class ChatTest extends CIUnitTestCase
         } finally {
             (new WaMessageModel())->where('prospect_id', $prospectId)->delete();
             (new ActivityModel())->where('prospect_id', $prospectId)->delete();
-            (new ProspectModel())->delete($prospectId);
+            (new ProspectModel())->delete($prospectId, true);
         }
     }
 
@@ -281,7 +350,7 @@ final class ChatTest extends CIUnitTestCase
             $this->assertSame(0, (int) $updated['wa_valid']);
         } finally {
             (new WaMessageModel())->where('prospect_id', $prospectId)->delete();
-            (new ProspectModel())->delete($prospectId);
+            (new ProspectModel())->delete($prospectId, true);
         }
     }
 }

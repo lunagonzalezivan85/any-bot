@@ -80,7 +80,7 @@ final class DestructiveQaTest extends CIUnitTestCase
         Chat::setWaClient(null);
 
         foreach ($this->cleanupProspects as $id) {
-            (new ProspectModel())->delete($id);
+            (new ProspectModel())->delete($id, true);
         }
         foreach ($this->cleanupFindings as $id) {
             (new FindingModel())->delete($id);

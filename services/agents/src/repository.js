@@ -19,7 +19,7 @@ export class AgentsRepository {
 
     getProspect(tenantId, prospectId) {
         return this.#one(
-            'SELECT id, tenant_id, nombre, telefono, etapa, ai_paused, assigned_to, wa_valid FROM prospects WHERE id = ? AND tenant_id = ? LIMIT 1',
+            'SELECT id, tenant_id, nombre, telefono, etapa, ai_paused, assigned_to, wa_valid FROM prospects WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL LIMIT 1',
             [prospectId, tenantId]
         );
     }
