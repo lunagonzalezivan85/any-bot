@@ -90,7 +90,7 @@ class Prospects extends BaseController
             return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
         }
 
-        $telefono = CsvHandler::normalizePhone($this->request->getPost('telefono'));
+        $telefono = CsvHandler::normalizePhone($this->request->getPost('telefono'), CsvHandler::tenantCallingCode($tenantId));
         if ($telefono !== null) {
             $existing = (new ProspectModel())->forTenant($tenantId)->where('telefono', $telefono)->first();
             if ($existing) {
@@ -193,7 +193,7 @@ class Prospects extends BaseController
             return redirect()->back()->withInput()->with('error', implode(' ', $this->validator->getErrors()));
         }
 
-        $telefono = CsvHandler::normalizePhone($this->request->getPost('telefono'));
+        $telefono = CsvHandler::normalizePhone($this->request->getPost('telefono'), CsvHandler::tenantCallingCode($tenantId));
         if ($telefono !== null) {
             $dup = (new ProspectModel())
                 ->forTenant($tenantId)

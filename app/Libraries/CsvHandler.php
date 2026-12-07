@@ -55,15 +55,35 @@ class CsvHandler
     ];
 
     /**
-     * Normalize a phone number to an E.164-like canonical string for dedupe.
+     * Prefijo telefónico por país (ISO-2 de tenants.pais). Misma tabla que services/scraper/src/phone.js.
+     * ponytail: tabla corta (América + ES); un país nuevo se agrega aquí y en el scraper.
      */
-    public static function normalizePhone(?string $phone): ?string
-    {
-        if ($phone === null) {
-            return null;
-        }
+    private const CALLING_CODES = [
+        'AR' => '54', 'BO' => '591', 'BR' => '55', 'CA' => '1', 'CL' => '56', 'CO' => '57', 'CR' => '506',
+        'CU' => '53', 'DO' => '1', 'EC' => '593', 'ES' => '34', 'GT' => '502', 'HN' => '504', 'MX' => '52',
+        'NI' => '505', 'PA' => '507', 'PE' => '51', 'PR' => '1', 'PY' => '595', 'SV' => '503', 'US' => '1',
+        'UY' => '598', 'VE' => '58',
+    ];
 
-        $clean = trim($phone);
+    /** ISO-2 → prefijo; país desconocido o vacío → '54' (igual que el scraper). */
+    public static function callingCode(?string $pais): string
+    {
+        return self::CALLING_CODES[strtoupper(trim((string) $pais))] ?? '54';
+    }
+
+    /** Prefijo del país del tenant, para normalizar teléfonos escritos en formato local. */
+    public static function tenantCallingCode(int $tenantId): string
+    {
+        return self::callingCode((new TenantModel())->find($tenantId)['pais'] ?? null);
+    }
+
+    /**
+     * Normaliza un teléfono a E.164 para dedupe y WhatsApp. Un número local ("8956 7142") recibe el prefijo
+     * $countryCode; con "+" o "00" se respeta el país escrito. Menos de 7 dígitos: se guardan tal cual.
+     */
+    public static function normalizePhone(?string $phone, string $countryCode = '54'): ?string
+    {
+        $clean = trim((string) $phone);
         if ($clean === '') {
             return null;
         }
@@ -78,8 +98,18 @@ class CsvHandler
         if ($digits === '') {
             return null;
         }
+        if ($hasPlus) {
+            return '+' . $digits;
+        }
 
-        return ($hasPlus || strlen($digits) >= 7) ? '+' . $digits : $digits;
+        $digits = ltrim($digits, '0'); // prefijo troncal local ("011 4555…")
+        if (strlen($digits) < 7) {
+            return $digits !== '' ? $digits : null;
+        }
+
+        return str_starts_with($digits, $countryCode) && strlen($digits) >= strlen($countryCode) + 7
+            ? '+' . $digits
+            : '+' . $countryCode . $digits;
     }
 
     /**
@@ -150,9 +180,10 @@ class CsvHandler
             $activityModel = new ActivityModel();
             $maxProspectos = $this->resolveMaxProspectos($tenantId);
             $currentCount  = (new ProspectModel())->forTenant($tenantId)->countAllResults();
+            $countryCode   = self::tenantCallingCode($tenantId);
 
             while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
-                $data = $this->extractRow($row, $columnMap);
+                $data = $this->extractRow($row, $columnMap, $countryCode);
                 if ($data['nombre'] === '' && $data['telefono'] === null) {
                     $result['skipped']++;
                     continue;
@@ -286,7 +317,7 @@ class CsvHandler
         return $map;
     }
 
-    private function extractRow(array $row, array $columnMap): array
+    private function extractRow(array $row, array $columnMap, string $countryCode): array
     {
         $data = [
             'nombre'    => '',
@@ -307,7 +338,7 @@ class CsvHandler
             }
             $val = trim((string) $row[$idx]);
             if ($field === 'telefono') {
-                $data['telefono'] = self::normalizePhone($val);
+                $data['telefono'] = self::normalizePhone($val, $countryCode);
             } else {
                 $data[$field] = $val;
             }
