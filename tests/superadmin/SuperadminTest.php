@@ -105,7 +105,20 @@ final class SuperadminTest extends CIUnitTestCase
             $this->assertSame('Empresa Test Actualizada', $updated['nombre']);
             $this->assertSame('UY', $updated['pais']);
 
-            $del = $this->withSession($this->superadminSession($superadmin))
+            // El país define el prefijo telefónico de los hallazgos: solo ISO-2 ("Nicaragua" no; "ni" → "NI").
+            foreach (['Nicaragua' => 'UY', 'ni' => 'NI'] as $pais => $expected) {
+                $this->withSession($this->superadminSession($superadmin))
+                    ->post('/superadmin/tenants/' . $tenantId . '/update', [
+                        csrf_token() => csrf_hash(),
+                        'nombre'     => 'Empresa Test Actualizada',
+                        'plan_id'    => (int) $plan['id'],
+                        'pais'       => $pais,
+                        'estado'     => 'activo',
+                    ]);
+                $this->assertSame($expected, $tenantModel->find($tenantId)['pais']);
+            }
+
+            $del =$this->withSession($this->superadminSession($superadmin))
                 ->post('/superadmin/tenants/' . $tenantId . '/delete', [
                     csrf_token() => csrf_hash(),
                 ]);

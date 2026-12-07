@@ -47,7 +47,7 @@ class TenantsController extends BaseController
         $rules = [
             'nombre'         => 'required|min_length[2]|max_length[120]',
             'plan_id'        => 'required|integer|is_not_unique[plans.id]',
-            'pais'           => 'required|max_length[60]',
+            'pais'           => 'required|alpha|exact_length[2]',
             'estado'         => 'permit_empty|in_list[activo,suspendido]',
             'admin_nombre'   => 'required|min_length[2]|max_length[120]',
             'admin_email'    => 'required|valid_email|max_length[150]|is_unique[users.email]',
@@ -64,7 +64,7 @@ class TenantsController extends BaseController
         $tenantId = (new TenantModel())->insert([
             'nombre'  => trim((string) $this->request->getPost('nombre')),
             'plan_id' => (int) $this->request->getPost('plan_id'),
-            'pais'    => trim((string) $this->request->getPost('pais')),
+            'pais'    => strtoupper(trim((string) $this->request->getPost('pais'))),
             'estado'  => (string) ($this->request->getPost('estado') ?: 'activo'),
         ]);
 
@@ -110,7 +110,7 @@ class TenantsController extends BaseController
         $rules = [
             'nombre'  => 'required|min_length[2]|max_length[120]',
             'plan_id' => 'required|integer|is_not_unique[plans.id]',
-            'pais'    => 'required|max_length[60]',
+            'pais'    => 'required|alpha|exact_length[2]',
             'estado'  => 'required|in_list[activo,suspendido]',
         ];
 
@@ -121,7 +121,7 @@ class TenantsController extends BaseController
         $tenantModel->update($id, [
             'nombre'  => trim((string) $this->request->getPost('nombre')),
             'plan_id' => (int) $this->request->getPost('plan_id'),
-            'pais'    => trim((string) $this->request->getPost('pais')),
+            'pais'    => strtoupper(trim((string) $this->request->getPost('pais'))),
             'estado'  => (string) $this->request->getPost('estado'),
         ]);
 

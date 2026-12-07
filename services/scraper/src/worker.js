@@ -1,4 +1,4 @@
-const { normalizePhone } = require('./phone');
+const { normalizePhone, callingCode } = require('./phone');
 const { scrapeGoogleMaps } = require('./scrapers/mapsScraper');
 const { scrapeDirectories } = require('./scrapers/directoryScraper');
 
@@ -6,7 +6,7 @@ const { scrapeDirectories } = require('./scrapers/directoryScraper');
  * Processes a single scraping job:
  * 1. Marks searches.estado = 'running'
  * 2. Executes configured scrapers (google_maps, directorios)
- * 3. Normalizes phone numbers and deduplicates by (tenant_id, telefono)
+ * 3. Normalizes phone numbers (country = tenants.pais) and deduplicates by (tenant_id, telefono)
  * 4. Inserts unique findings and marks searches.estado = 'done' (or 'error')
  */
 async function processSearchJob(job, deps) {
@@ -33,8 +33,11 @@ async function processSearchJob(job, deps) {
       ? JSON.parse(search.fuentes)
       : [];
 
+  const tenantRows = await db.query('SELECT pais FROM tenants WHERE id = ? LIMIT 1', [tenantId]);
+  const countryCode = callingCode(tenantRows && tenantRows[0] ? tenantRows[0].pais : null);
+
   await db.query(
-    "UPDATE searches SET estado = 'running', error_msg = NULL, updated_at = NOW() WHERE id = ?",
+    "UPDATE searches SET estado = 'running', error_msg = NULL, updated_at = UTC_TIMESTAMP() WHERE id = ?",
     [searchId]
   );
 
@@ -64,7 +67,7 @@ async function processSearchJob(job, deps) {
     let inserted = 0;
 
     for (const item of rawFindings.slice(0, maxResults)) {
-      const normalizedPhone = normalizePhone(item.telefono);
+      const normalizedPhone = normalizePhone(item.telefono, countryCode);
 
       if (normalizedPhone) {
         if (seenPhones.has(normalizedPhone)) continue;
@@ -85,7 +88,7 @@ async function processSearchJob(job, deps) {
           tenant_id, search_id, nombre, telefono, web, direccion,
           rubro, zona, rating, num_resenas, resenas, sociales,
           fuente, fuente_url, convertido, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW())`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, UTC_TIMESTAMP())`,
         [
           tenantId,
           searchId,
@@ -107,7 +110,7 @@ async function processSearchJob(job, deps) {
     }
 
     await db.query(
-      "UPDATE searches SET estado = 'done', updated_at = NOW() WHERE id = ?",
+      "UPDATE searches SET estado = 'done', updated_at = UTC_TIMESTAMP() WHERE id = ?",
       [searchId]
     );
 
@@ -115,7 +118,7 @@ async function processSearchJob(job, deps) {
   } catch (err) {
     const errorMsg = String(err && err.message ? err.message : err).slice(0, 255);
     await db.query(
-      "UPDATE searches SET estado = 'error', error_msg = ?, updated_at = NOW() WHERE id = ?",
+      "UPDATE searches SET estado = 'error', error_msg = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?",
       [errorMsg, searchId]
     );
     throw err;

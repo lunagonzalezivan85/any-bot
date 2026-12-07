@@ -53,7 +53,8 @@ $errors = session()->getFlashdata('errors') ?? [];
                             <label for="pais" class="form-label">País</label>
                             <input type="text" id="pais" name="pais"
                                    class="form-control <?= isset($errors['pais']) ? 'is-invalid' : '' ?>"
-                                   value="<?= esc(old('pais', $tenant['pais'] ?? 'AR')) ?>" required>
+                                   value="<?= esc(old('pais', $tenant['pais'] ?? 'AR')) ?>" required maxlength="2" placeholder="NI">
+                            <div class="form-text">Código ISO de 2 letras (NI, AR, MX…). Define el prefijo telefónico de los hallazgos.</div>
                             <?php if (isset($errors['pais'])): ?>
                                 <div class="invalid-feedback"><?= esc($errors['pais']) ?></div>
                             <?php endif; ?>

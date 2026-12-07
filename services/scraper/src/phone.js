@@ -1,4 +1,20 @@
 /**
+ * Prefijo telefónico por país (ISO-2 de tenants.pais). Google Maps entrega el número en formato local
+ * ("8956 7142"), así que el país lo pone el tenant.
+ * ponytail: tabla corta (América + ES); si un tenant usa otro país, agregar su código aquí.
+ */
+const CALLING_CODES = {
+  AR: '54', BO: '591', BR: '55', CA: '1', CL: '56', CO: '57', CR: '506', CU: '53', DO: '1', EC: '593',
+  ES: '34', GT: '502', HN: '504', MX: '52', NI: '505', PA: '507', PE: '51', PR: '1', PY: '595', SV: '503',
+  US: '1', UY: '598', VE: '58',
+};
+
+/** ISO-2 → prefijo; país desconocido o vacío → '54' (el comportamiento histórico). */
+function callingCode(pais) {
+  return CALLING_CODES[String(pais || '').trim().toUpperCase()] || '54';
+}
+
+/**
  * Normalizes a phone number to E.164-like format for tenant-scoped deduplication (R-B).
  * Returns null if the input does not contain at least 7 digits.
  *
@@ -68,4 +84,4 @@ function extractSocialLinks(source) {
   return Object.keys(found).length > 0 ? found : null;
 }
 
-module.exports = { normalizePhone, extractSocialLinks };
+module.exports = { normalizePhone, callingCode, extractSocialLinks };
