@@ -1,3 +1,7 @@
+<?php
+helper('ui');
+$armHelp = ui_help(service('request')->getPath());
+?>
 <div class="topbar-custom">
     <div class="container-fluid">
         <div class="d-flex justify-content-between">
@@ -13,6 +17,14 @@
             </ul>
 
             <ul class="list-unstyled topnav-menu mb-0 d-flex align-items-center gap-1">
+                <?php if ($armHelp !== null): ?>
+                <li>
+                    <button type="button" class="btn nav-link" data-bs-toggle="modal" data-bs-target="#arm-help-modal"
+                            title="¿Para qué sirve esta pantalla?" aria-label="Ayuda: ¿para qué sirve esta pantalla?">
+                        <i data-feather="help-circle" class="noti-icon"></i>
+                    </button>
+                </li>
+                <?php endif; ?>
                 <li>
                     <button type="button" class="btn nav-link" id="arm-theme-toggle" title="Cambiar tema claro/oscuro">
                         <i data-feather="moon" class="noti-icon" id="arm-theme-icon"></i>

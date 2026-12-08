@@ -232,10 +232,10 @@ final class SalesTest extends CIUnitTestCase
         Chat::setWaClient($this->offlineWa());
 
         $chat = $this->getAs($this->alfa)->get('/chat/prospect/' . $pid);
-        $chat->assertDontSee('Pausar IA');
+        $chat->assertDontSee('handoff/' . $pid . '/toggle'); // el botón; "Pausar IA" también sale en la ayuda (?)
 
         $this->agent($tenantId);
-        $this->getAs($this->alfa)->get('/chat/prospect/' . $pid)->assertSee('Pausar IA');
+        $this->getAs($this->alfa)->get('/chat/prospect/' . $pid)->assertSee('handoff/' . $pid . '/toggle');
 
         $this->assertNotFound(fn () => $this->postAs($this->beta, "/handoff/{$pid}/toggle"));
         $this->assertSame(0, (int) (new ProspectModel())->find($pid)['ai_paused']);

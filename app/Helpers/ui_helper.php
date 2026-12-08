@@ -51,3 +51,29 @@ if (! function_exists('ui_date')) {
     }
 }
 
+
+if (! function_exists('ui_help')) {
+    /**
+     * Ayuda del botón "?" para una ruta (Config\Help). Los números de la ruta se tratan como "*"; si no hay
+     * entrada exacta se prueba la sección ("prospects/edit/*" → "prospects/edit" → "prospects").
+     *
+     * @return array{titulo: string, para_que: string, pasos: list<string>, consejo?: string}|null
+     */
+    function ui_help(string $path): ?array
+    {
+        $screens  = config('Help')->screens;
+        $segments = array_map(
+            static fn (string $s): string => ctype_digit($s) ? '*' : $s,
+            array_values(array_filter(explode('/', trim($path, '/')), 'strlen'))
+        );
+
+        for ($n = count($segments); $n > 0; $n--) {
+            $key = implode('/', array_slice($segments, 0, $n));
+            if (isset($screens[$key])) {
+                return $screens[$key];
+            }
+        }
+
+        return null;
+    }
+}
