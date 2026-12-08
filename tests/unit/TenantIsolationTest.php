@@ -56,8 +56,8 @@ final class TenantIsolationTest extends CIUnitTestCase
             $this->assertContains((string) $idBeta, array_map('strval', $betaIds));
             $this->assertNotContains((string) $idAlfa, array_map('strval', $betaIds));
         } finally {
-            $prospectModel->delete($idAlfa);
-            $prospectModel->delete($idBeta);
+            $prospectModel->delete($idAlfa, true);
+            $prospectModel->delete($idBeta, true);
         }
     }
 

@@ -279,9 +279,9 @@ final class SearchFindingsTest extends CIUnitTestCase
         } finally {
             if ($createdProspectId !== null) {
                 $activityModel->where('prospect_id', $createdProspectId)->delete();
-                $prospectModel->delete($createdProspectId);
+                $prospectModel->delete($createdProspectId, true);
             }
-            $prospectModel->delete($existingProspectId);
+            $prospectModel->delete($existingProspectId, true);
             $findingModel->delete($fDuplicate);
             $findingModel->delete($fNew);
             $searchModel->delete($searchId);

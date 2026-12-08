@@ -41,7 +41,7 @@ export class WaRepository {
 
     async findProspectById(tenantId, prospectId) {
         const [rows] = await this.pool.execute(
-            'SELECT id, tenant_id, assigned_to, nombre, telefono, wa_valid FROM prospects WHERE id = ? AND tenant_id = ? LIMIT 1',
+            'SELECT id, tenant_id, assigned_to, nombre, telefono, wa_valid FROM prospects WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL LIMIT 1',
             [prospectId, tenantId]
         );
         return rows[0] || null;
@@ -52,7 +52,7 @@ export class WaRepository {
         if (!target) return null;
 
         const [rows] = await this.pool.execute(
-            'SELECT id, tenant_id, assigned_to, nombre, telefono FROM prospects WHERE tenant_id = ? AND telefono IS NOT NULL',
+            'SELECT id, tenant_id, assigned_to, nombre, telefono FROM prospects WHERE tenant_id = ? AND telefono IS NOT NULL AND deleted_at IS NULL',
             [tenantId]
         );
 

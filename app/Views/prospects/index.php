@@ -157,7 +157,7 @@
                                     <div class="d-inline-flex gap-1">
                                         <a href="<?= site_url('prospects/show/' . $p['id']) ?>" class="btn btn-sm btn-outline-primary">Ver</a>
                                         <a href="<?= site_url('prospects/edit/' . $p['id']) ?>" class="btn btn-sm btn-outline-secondary">Editar</a>
-                                        <form method="post" action="<?= site_url('prospects/delete/' . $p['id']) ?>" onsubmit="return confirm('¿Eliminar este prospecto?');">
+                                        <form method="post" action="<?= site_url('prospects/delete/' . $p['id']) ?>" onsubmit="return confirm('¿Eliminar este prospecto? Su chat queda archivado y no se le podrán enviar más mensajes.');">
                                             <?= csrf_field() ?>
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
                                         </form>

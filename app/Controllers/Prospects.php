@@ -235,9 +235,10 @@ class Prospects extends BaseController
         $tenantId = TenantContext::requireId();
         $this->findTenantProspect($tenantId, $id);
 
+        // R-I: soft delete (ProspectModel::$useSoftDeletes): el chat y el historial quedan archivados.
         (new ProspectModel())->forTenant($tenantId)->delete($id);
 
-        return redirect()->to('/prospects')->with('success', 'Prospecto eliminado.');
+        return redirect()->to('/prospects')->with('success', 'Prospecto eliminado. Su chat quedó archivado.');
     }
 
     public function changeStage(int $id): ResponseInterface
