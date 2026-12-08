@@ -190,6 +190,17 @@ class Help extends BaseConfig
             ],
             'consejo' => 'El agente nunca da más descuento que el máximo que le pongas. Si el cliente pide más, avisa a una persona.',
         ],
+        'agents/keys' => [
+            'titulo'   => 'API Keys de IA',
+            'para_que' => 'Aquí guardas las claves de tu cuenta de OpenAI o Google Gemini, para que tus agentes IA usen tu propio servicio de inteligencia artificial. Se guardan cifradas y nunca se vuelven a mostrar completas.',
+            'pasos'    => [
+                'Pulsa "Nueva API Key", ponle un nombre que reconozcas, elige el proveedor y pega la clave.',
+                'Ve a Agentes IA, edita un agente y elige la clave en el campo "API Key".',
+                'Para dejar de usar una clave sin borrarla, pulsa "Desactivar".',
+                'Si la eliminas, los agentes que la usaban vuelven a la configuración por defecto.',
+            ],
+            'consejo' => 'Si no agregas ninguna clave, los agentes usan la configuración por defecto del sistema.',
+        ],
         'agents/sandbox' => [
             'titulo'   => 'Sandbox (prueba del agente IA)',
             'para_que' => 'Es un simulador: le escribes como si fueras un cliente y ves qué respondería el agente IA. No se envía nada por WhatsApp.',

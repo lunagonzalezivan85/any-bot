@@ -55,6 +55,7 @@ final class HelpScreensTest extends CIUnitTestCase
         $this->assertSame('Nueva cotización', ui_help('quotes/new')['titulo']);
         $this->assertSame('Editar tenant', ui_help('/superadmin/tenants/3/edit')['titulo']);
         $this->assertSame('Conversación de WhatsApp', ui_help('chat/prospect/5')['titulo']);
+        $this->assertSame('API Keys de IA', ui_help('agents/keys')['titulo']);
         $this->assertNull(ui_help('login'));
     }
 
